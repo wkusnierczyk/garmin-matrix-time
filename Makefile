@@ -557,7 +557,7 @@ ICONS_TOOL := python3 -c 'import sys; from garmin_graphics_generator.cli import 
 LITE_ICONS := --readme-anchor 'Each supported product is mapped to the icon its device asks for'
 PREMIUM_ICONS := --manifest manifest-premium.xml --jungle premium.jungle --icon-root premium
 PREMIUM_FALLBACK := premium/resources-base/drawables/launcher_icon.png
-PREMIUM_COVER := premium/graphics/MatrixTimePremiumCover.png
+PREMIUM_COVER := store/premium/graphics/MatrixTimePremiumCover.png
 
 define require_icons_tool
 @python3 -c 'import sys; from importlib.metadata import version; \
@@ -590,10 +590,11 @@ check-icons:
 	@python3 premium/tools/launcher_icon.py check $(PREMIUM_FALLBACK) $(PREMIUM_COVER)
 
 # Every generated store image of the edition, regenerated from the current build:
-# Lite's in resources/graphics/ (#125), Premium's in premium/graphics/ (#188). Lite's
-# used to be made by hand -- run the simulator, capture, resize, composite -- which is
-# why #54 could change what the face draws and leave all seven showing the old charset
-# for months (#80). A capture is derived from the app but is not generated output, so
+# Lite's in store/lite/graphics/ (#125), Premium's in store/premium/graphics/ (#188),
+# beside each edition's store texts (#256). No build reads them. Lite's used to be
+# made by hand -- run the simulator, capture, resize, composite -- which is why #54
+# could change what the face draws and leave all seven showing the old charset for
+# months (#80). A capture is derived from the app but is not generated output, so
 # nothing reported them stale.
 #
 # The exceptions are MatrixTimeHero.png, which the store serves, and its banner
@@ -618,8 +619,8 @@ check-icons:
 # lite.jungle (#128, #135). Expect roughly twice the wait of a woken-only capture,
 # since each run compiles the face and starts a container of its own.
 #
-# EDITION=premium writes Premium's set instead, into premium/graphics/ beside its
-# store cover, and leaves Lite's alone (#188): MatrixTimePremium1.png to 5.png and
+# EDITION=premium writes Premium's set instead, into store/premium/graphics/ beside
+# its store cover, and leaves Lite's alone (#188): MatrixTimePremium1.png to 5.png and
 # MatrixTimePremiumHero-draft.png. Each of its five images is a look rather than a
 # moment -- the three built-in presets, a gradient rain, and always-on -- so each is a
 # build of its own with its settings as the property defaults, all five in one

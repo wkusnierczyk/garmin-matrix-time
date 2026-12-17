@@ -9,7 +9,7 @@
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![GitHub release](https://img.shields.io/github/v/release/wkusnierczyk/garmin-matrix-time?label=GitHub%20release&logo=github)](https://github.com/wkusnierczyk/garmin-matrix-time/releases/latest)<br/>
 A minimalist, elegant, nerdy, typography-focused Garmin Connect IQ watch face that displays the current time with the Digital Rain design in the background.<br/>
-![Matrix Time Premium](premium/graphics/MatrixTimePremiumHero-small.png)<br/>
+![Matrix Time Premium](store/premium/graphics/MatrixTimePremiumHero-small.png)<br/>
 The banner shows Premium, the paid edition. Both editions are in the Garmin Connect IQ store, the free
 [Lite](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853) and the paid
 [Premium](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6), on the web or through
@@ -115,17 +115,17 @@ the face at its defaults with that one setting changed, unless the row says othe
 
 |Lite|Premium|Feature|
 |:-:|:-:|:-|
-|![Lite's digital rain](resources/graphics/MatrixTime4.png)|![Premium at its defaults](premium/graphics/MatrixTimePremium-default.png)|**Digital rain**<br/> An implementation of the digital rain design is used as a background for the current time. Lite draws a small time on a black box that keeps the rain out of the time field. Premium draws a larger, bolder time with no box, so the rain falls right up to the digits; shown at its defaults.
-|![Lite's always-on screen](resources/graphics/MatrixTime5.png)|![Premium's always-on screen](premium/graphics/MatrixTimePremium5.png)|**Always-on display**<br/> In low-power mode the rain is left out and the time alone is drawn and moved to a different corner of a small square every minute. Lite draws it filled, at twice its woken size; Premium draws it filled at Extra large, whatever the woken time's size and style, at the brightness its settings choose. See **Always-on display** above for why the rain cannot stay.
-||![Premium at time size Extra extra large](premium/graphics/MatrixTimePremium-timeSize.png)|**Time size**<br/> Seven sizes, from Extra extra small, Lite's size, to Extra extra large; Medium is the default. Shown at Extra extra large.
-||![Premium at trail length 25%](premium/graphics/MatrixTimePremium-trailLength.png)|**Trail length**<br/> How far each column of rain fades behind its head: 25%, 50% or 75% of the screen; 50%, Lite's, is the default. Shown at 25%, which also draws about half the glyphs each frame.
-||![Premium with a hollow time](premium/graphics/MatrixTimePremium4.png)|**Time style**<br/> Filled or Hollow; Filled is the default. A hollow time is an outline, with the rain falling through the digits. Shown hollow in white at Extra large over the White to green rain, since a hollow time in the rain's own colour is hard to read.
-||![Premium with the time at the right](premium/graphics/MatrixTimePremium-timeAlign.png)|**Time alignment**<br/> Left, Centre or Right; Centre, Lite's, is the default. Shown at the right.
-||![Premium with an amber time](premium/graphics/MatrixTimePremium-timeColor.png)|**Time colour**<br/> Green, White, Cyan, Amber, Orange or Red; Green is the default. Shown in Amber.
-||![Premium with orange rain](premium/graphics/MatrixTimePremium-rainColor.png)|**Rain colour**<br/> Green, Cyan, Blue, Amber, Orange, Red or White, or a gradient, White to green or Green to teal; Green is the default. Any time colour goes with any rain colour. Shown in Orange.
-||![Premium's always-on screen at Dim](premium/graphics/MatrixTimePremium-alwaysOnBrightness.png)|**Always-on brightness**<br/> How bright the always-on time is: Bright, Dimmed or Dim; Bright is the default, and Dim is how Lite draws it. Shown at Dim.
-||![Premium with the date](premium/graphics/MatrixTimePremium-date.png)|**Date**<br/> Off or On: today's date under the time on the woken screen. Off is the default. Shown On.
-||![Premium's Red preset](premium/graphics/MatrixTimePremium2.png)|**Presets**<br/> Five slots, each a saved look that comes back in one step; three come filled, Green, Red and Blue. Shown: Red. See [Presets](#presets).
+|![Lite's digital rain](store/lite/graphics/MatrixTime4.png)|![Premium at its defaults](store/premium/graphics/MatrixTimePremium-default.png)|**Digital rain**<br/> An implementation of the digital rain design is used as a background for the current time. Lite draws a small time on a black box that keeps the rain out of the time field. Premium draws a larger, bolder time with no box, so the rain falls right up to the digits; shown at its defaults.
+|![Lite's always-on screen](store/lite/graphics/MatrixTime5.png)|![Premium's always-on screen](store/premium/graphics/MatrixTimePremium5.png)|**Always-on display**<br/> In low-power mode the rain is left out and the time alone is drawn and moved to a different corner of a small square every minute. Lite draws it filled, at twice its woken size; Premium draws it filled at Extra large, whatever the woken time's size and style, at the brightness its settings choose. See **Always-on display** above for why the rain cannot stay.
+||![Premium at time size Extra extra large](store/premium/graphics/MatrixTimePremium-timeSize.png)|**Time size**<br/> Seven sizes, from Extra extra small, Lite's size, to Extra extra large; Medium is the default. Shown at Extra extra large.
+||![Premium at trail length 25%](store/premium/graphics/MatrixTimePremium-trailLength.png)|**Trail length**<br/> How far each column of rain fades behind its head: 25%, 50% or 75% of the screen; 50%, Lite's, is the default. Shown at 25%, which also draws about half the glyphs each frame.
+||![Premium with a hollow time](store/premium/graphics/MatrixTimePremium4.png)|**Time style**<br/> Filled or Hollow; Filled is the default. A hollow time is an outline, with the rain falling through the digits. Shown hollow in white at Extra large over the White to green rain, since a hollow time in the rain's own colour is hard to read.
+||![Premium with the time at the right](store/premium/graphics/MatrixTimePremium-timeAlign.png)|**Time alignment**<br/> Left, Centre or Right; Centre, Lite's, is the default. Shown at the right.
+||![Premium with an amber time](store/premium/graphics/MatrixTimePremium-timeColor.png)|**Time colour**<br/> Green, White, Cyan, Amber, Orange or Red; Green is the default. Shown in Amber.
+||![Premium with orange rain](store/premium/graphics/MatrixTimePremium-rainColor.png)|**Rain colour**<br/> Green, Cyan, Blue, Amber, Orange, Red or White, or a gradient, White to green or Green to teal; Green is the default. Any time colour goes with any rain colour. Shown in Orange.
+||![Premium's always-on screen at Dim](store/premium/graphics/MatrixTimePremium-alwaysOnBrightness.png)|**Always-on brightness**<br/> How bright the always-on time is: Bright, Dimmed or Dim; Bright is the default, and Dim is how Lite draws it. Shown at Dim.
+||![Premium with the date](store/premium/graphics/MatrixTimePremium-date.png)|**Date**<br/> Off or On: today's date under the time on the woken screen. Off is the default. Shown On.
+||![Premium's Red preset](store/premium/graphics/MatrixTimePremium2.png)|**Presets**<br/> Five slots, each a saved look that comes back in one step; three come filled, Green, Red and Blue. Shown: Red. See [Presets](#presets).
 
 Lite has no customisation settings. It does ship a `resources/properties/properties.xml`, but the single property it declares is a schema marker with no entry in any settings screen, so nothing shows up in Connect IQ or on the watch. It is there because a build with no declared property has no property table at all, and reading a property from a table that does not exist takes the app down with an error no `catch` clause sees (#91, #93). It costs 96 bytes in the `.prg`.
 
@@ -232,9 +232,9 @@ Three slots come filled, and the other two are empty:
 
 | Slot | Name | Time size | Trail length | Time style | Time alignment | Time colour | Rain colour |
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
-| 1 | Green<br/><img src="premium/graphics/MatrixTimePremium1.png" width="100" alt="Green preset"> | Medium | 25% | Filled | Right | White | Green |
-| 2 | Red<br/><img src="premium/graphics/MatrixTimePremium2.png" width="100" alt="Red preset"> | Large | 25% | Filled | Left | Orange | Red |
-| 3 | Blue<br/><img src="premium/graphics/MatrixTimePremium3.png" width="100" alt="Blue preset"> | Extra extra large | 75% | Hollow | Centre | Cyan | Blue |
+| 1 | Green<br/><img src="store/premium/graphics/MatrixTimePremium1.png" width="100" alt="Green preset"> | Medium | 25% | Filled | Right | White | Green |
+| 2 | Red<br/><img src="store/premium/graphics/MatrixTimePremium2.png" width="100" alt="Red preset"> | Large | 25% | Filled | Left | Orange | Red |
+| 3 | Blue<br/><img src="store/premium/graphics/MatrixTimePremium3.png" width="100" alt="Blue preset"> | Extra extra large | 75% | Hollow | Centre | Cyan | Blue |
 
 They are loaded and saved over like any other slot. Saving over one replaces its look for good.
 
@@ -566,9 +566,9 @@ device asks for. It is a fallback only: it applies to a product added to `manife
 `make icons` has been rerun.
 
 The same renderer, run as a script, draws Lite's **store cover**,
-`resources/graphics/MatrixTimeCover.png`: the 70 x 70 icon's seven columns of rain, drawn at 500 x 500
-rather than scaled up (#219). `make check-icons` checks that it is 500 x 500 and under the store's
-300 KB. Premium's cover is this one with its star; see
+`store/lite/graphics/MatrixTimeCover.png`: the 70 x 70 icon's seven columns of rain, drawn at
+500 x 500 rather than scaled up (#219). `make check-icons` checks that it is 500 x 500 and under the
+store's 300 KB. Premium's cover is this one with its star; see
 [Premium launcher icon](#premium-launcher-icon).
 
 ### Premium launcher icon
@@ -599,9 +599,9 @@ mapped, and that the `drawables.xml` declaring it is in place: without it, Premi
 Lite's icon.
 
 The two **store covers** are written by `make icons` too (#219). Lite's is
-`resources/graphics/MatrixTimeCover.png`, drawn by `tools/launcher_icon.py`, and Premium's is
-`premium/graphics/MatrixTimePremiumCover.png`: Lite's, with the same star. Both are 500 x 500, the
-size the store's dashboard asks for, and about 26 KB against its 300 KB limit. They show the 70 x 70
+`store/lite/graphics/MatrixTimeCover.png`, drawn by `tools/launcher_icon.py`, and Premium's is
+`store/premium/graphics/MatrixTimePremiumCover.png`: Lite's, with the same star. Both are 500 x 500,
+the size the store's dashboard asks for, and about 26 KB against its 300 KB limit. They show the 70 x 70
 icon's rain, its seven columns drawn at the cover's size rather than scaled up. On Premium's, a glyph
 whose cell reaches under the star's disc is left out whole: at the cover's size, the disc would
 otherwise cut it into fragments. `make check-icons` checks that both covers are 500 x 500 and under
@@ -633,14 +633,15 @@ python3 -m pip install 'garmin-graphics-generator @ git+https://github.com/wkusn
 
 
 Each edition has a store listing of its own, and so a set of images of its own: Lite's in
-`resources/graphics/`, which also illustrate this file, and Premium's in `premium/graphics/`. Most of
-them are **generated output** of `make graphics`; do not edit those by hand. The exceptions are the
+`store/lite/graphics/`, which also illustrate this file, and Premium's in `store/premium/graphics/`,
+each beside its edition's [store texts](#releases) (#256). No build reads them. Most of them are
+**generated output** of `make graphics`; do not edit those by hand. The exceptions are the
 published heroes and their banners, which are composed with an image model and picked by hand -- with
 `make hero` for Premium's, and before `make hero` existed for Lite's -- and which `make graphics`
 deliberately does not write; and the two store covers, which are drawn from the launcher icon's
 artwork by `make icons`; see [Premium launcher icon](#premium-launcher-icon).
 
-Lite's, in `resources/graphics/`:
+Lite's, in `store/lite/graphics/`:
 
 | file | what it is | where it is used | made by |
 |:--|:--|:--|:--|
@@ -654,7 +655,7 @@ Lite's, in `resources/graphics/`:
 | `MatrixTimeHero-draft-small.png` | the same composition at 900 x 450 | the same | `make graphics` |
 | `MatrixTimeCover.png` | the launcher icon's artwork, 500 x 500 | store listing | `make icons` |
 
-Premium's, in `premium/graphics/`:
+Premium's, in `store/premium/graphics/`:
 
 | file | what it is | where it is used | made by |
 |:--|:--|:--|:--|
@@ -838,8 +839,8 @@ Thirty binaries in this repository are [Git LFS](https://git-lfs.com) objects: t
 typefaces, `resources/fonts/MatrixCodeNFI.ttf`, `resources/fonts/SUSEMono-Regular.ttf` and Premium's
 `premium/resources/fonts/SUSEMono-ExtraBold.ttf`; the launcher icon
 fallback, `resources/drawables/launcher_icon.png`; the ten hero and screenshot graphics under
-`resources/graphics/`; and Premium's sixteen under `premium/graphics/`. Everything else is stored
-normally, the generated bitmap fonts, the per-device launcher icons and both store covers
+`store/lite/graphics/`; and Premium's sixteen under `store/premium/graphics/`. Everything else is
+stored normally, the generated bitmap fonts, the per-device launcher icons and both store covers
 included -- they are build output of the typefaces and the icon artwork, small, and worth diffing.
 
 `git lfs install` is once per machine, not once per repository, and wants doing before the clone:
@@ -999,11 +1000,12 @@ make sideload WAIT=0
 # covers
 make icons
 
-# regenerate the eight generated images in resources/graphics; the composed hero,
+# regenerate the eight generated images in store/lite/graphics; the composed hero,
 # its banner and the cover are left alone
 make graphics
 
-# ... Premium's fourteen in premium/graphics instead; its composed hero, banner and cover are left alone
+# ... Premium's fourteen in store/premium/graphics instead; its composed hero, banner
+# and cover are left alone
 make graphics EDITION=premium
 
 # ... on an arm64 machine, where the simulator container runs emulated
@@ -1079,9 +1081,9 @@ set. Only `export` reads `VERSION`, and only from the command line: one exported
 ignored.
 
 `make graphics` regenerates the images an edition's store listing uses that it owns -- the gallery
-and the draft hero -- from whatever the face currently draws: eight in `resources/graphics/` for Lite,
-fourteen in `premium/graphics/` for Premium. The published heroes, their banners and the covers are
-left alone. It needs Docker running and
+and the draft hero -- from whatever the face currently draws: eight in `store/lite/graphics/` for
+Lite, fourteen in `store/premium/graphics/` for Premium. The published heroes, their banners and the
+covers are left alone. It needs Docker running and
 [`garmin-graphics-generator`](https://github.com/wkusnierczyk/garmin-graphics-generator) 0.5.1 or
 newer for Lite, 0.6.0 or newer for Premium, and no SDK: the capture runs the Connect IQ simulator
 inside a container under a virtual display, so there is no GUI to drive and no macOS
@@ -1259,10 +1261,10 @@ Three checks keep the editions honest:
   Python, no SDK.
 * `make check-lite` builds Lite twice per product, once from the tree and once from a copy with
   every Premium-only file the build reads deleted (`premium/`, `premium.jungle`,
-  `manifest-premium.xml`; not `store/premium/`, which no build reads), and fails unless the two PRGs
-  are byte for byte identical. They are **release** builds: a debug build embeds the absolute build
-  path and line numbers, so it would differ whatever the copy contained. It builds `DEVICE`, or the
-  list in `DEVICES`; CI passes one product per device family.
+  `manifest-premium.xml`; not `store/premium/`, its store texts and images, which no build reads),
+  and fails unless the two PRGs are byte for byte identical. They are **release** builds: a debug
+  build embeds the absolute build path and line numbers, so it would differ whatever the copy
+  contained. It builds `DEVICE`, or the list in `DEVICES`; CI passes one product per device family.
 * `source/tests/EditionTest.mc` holds one `(:lite)` test and one `(:premium)` test, each asserting its
   own edition's name. Compiled into the other edition -- because an exclusion was dropped -- either one
   fails there. `premium/source/tests/EditionTest.mc` does the same for `premium/source/`, and is the
@@ -1657,7 +1659,8 @@ that gives an edition a new version adds its `whats-new-<version>.txt`, so the t
 reviewed before the upload, which publishes at once; the version check refuses the tag without it
 (#240). *What's New* covers only what changed since the last upload, while the description carries
 the whole feature list, so a PR that adds a feature updates `description.txt` too, and the new
-description is pasted at that edition's next upload (#239).
+description is pasted at that edition's next upload (#239). The listing's images sit beside the
+texts, in `store/<edition>/graphics/` (#256); see [Store and README images](#store-and-readme-images).
 
 Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds
 both editions' store bundles, signs them with the real developer key, and attaches them to a **draft**

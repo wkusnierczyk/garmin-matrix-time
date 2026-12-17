@@ -1,4 +1,4 @@
-# The capture build for resources/graphics/MatrixTime5.png, and nothing else (#128).
+# The capture build for store/lite/graphics/MatrixTime5.png, and nothing else (#128).
 #
 # Layered over monkey.jungle rather than replacing it, so every shared setting --
 # the generated launcher icon mapping, sourcePath, the type check level -- comes

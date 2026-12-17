@@ -86,7 +86,7 @@ class View extends WatchUi.WatchFace {
     // The low-power test, as a function rather than the field itself, so that a
     // capture build can answer it differently (#128).
     //
-    // resources/graphics/MatrixTime5.png is the always-on scene, and the simulator
+    // store/lite/graphics/MatrixTime5.png is the always-on scene, and the simulator
     // will not enter always-on headlessly: Display Mode is a GUI menu and is not one
     // of the keys the simulator persists, so it resets to High Power on every launch.
     // make graphics therefore takes that one frame from a build in which this
