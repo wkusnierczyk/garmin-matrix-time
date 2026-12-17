@@ -1441,8 +1441,8 @@ For the manual route, or for sideloading from another platform, see
 <sub>[↑↑ TOC](#table-of-contents) · [↑ Build, test, deploy](#build-test-deploy) · [← Sideloading to the watch](#sideloading-to-the-watch) · [Releases →](#releases)</sub>
 
 
-Every push to `main` and every pull request runs
-[`.github/workflows/build.yml`](.github/workflows/build.yml), which does three things:
+Every push to `main`, every push to a `dev-<version>` release branch (`dev-*`) and every pull request
+runs [`.github/workflows/build.yml`](.github/workflows/build.yml), which does three things:
 
 | Job | What it proves |
 | :-- | :------------- |
@@ -1605,9 +1605,10 @@ publishes: each edition the tag gives a new version needs a non-empty
 `store/<edition>/description.txt` (#240). An edition that carries its version over needs no
 *What's New*, since its bundle is not uploaded, so a tooling-only release needs none.
 
-The tagged commit is not re-tested here. `build.yml` runs on every push to `main` and every pull
-request, so a tag placed on a commit that reached `main` the normal way has already been built,
-exported and tested; tagging something else is a deliberate act and is on you.
+The tagged commit is not re-tested here. `build.yml` runs on every push to `main`, every push to a
+`dev-*` release branch and every pull request, so a tag placed on a commit that reached `main` the
+normal way has already been built, exported and tested; tagging something else is a deliberate act
+and is on you.
 
 #### Setting up the key
 
