@@ -12,8 +12,8 @@ A minimalist, elegant, nerdy, typography-focused Garmin Connect IQ watch face th
 ![Matrix Time Premium](premium/graphics/MatrixTimePremiumHero-small.png)<br/>
 The banner shows Premium, the paid edition. Both editions are in the Garmin Connect IQ store, the free
 [Lite](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853) and the paid
-[Premium](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6), and can also be installed
-through the Connect IQ mobile app; see [Editions](#editions) for what each one offers. What changed
+[Premium](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6), on the web or through
+the Connect IQ mobile app; see [Editions](#editions) for what each one offers. What changed
 between releases is in [`CHANGELOG.md`](CHANGELOG.md).
 > **Note**  
 > Matrix Time is part of a [collection of unconventional Garmin watch faces](https://github.com/wkusnierczyk/garmin-watch-faces). It has been developed for fun, as a proof of concept, and as a learning experience.
