@@ -89,13 +89,29 @@ require_libmtp() {
 # Run a command, killed after $1 seconds. A libmtp call can hang for minutes against a
 # watch that is on the bus but not yet offering MTP: one mtp-detect against the 0003
 # state above hung for about 290 s and used up a whole 300 s wait. macOS has no
-# timeout(1), so perl's alarm does it, which survives the exec. A killed call exits
-# 128 + 14 (SIGALRM), 142 in sh and bash, and may have printed part of its output, so
-# its caller checks the status as well as the output. Every libmtp call in this script
-# goes through here.
+# timeout(1), so perl's alarm does it, which survives the exec. The exec names the
+# program apart from its arguments, so it is run directly, never through a shell.
+#
+# A killed call exits 128 + 14 (SIGALRM), which sh, bash and dash all report as 142
+# (STOPPED), and may have printed part of its output, so its caller checks the status
+# as well as the output. Only 142 means "stopped on the time limit": any other status
+# of 128 or more is a call that crashed -- a dyld abort after a libmtp upgrade, a
+# segfault -- and is reported as a failure, with what the call printed, never
+# mistaken for a watch that is slow to answer. Every libmtp call in this script goes
+# through here, with one of these limits:
+STOPPED=142
+LIMIT_DETECT=15    # mtp-detect, which answers in about 0.2 s
+LIMIT_LIST=60      # mtp-files, mtp-folders (about 4 s), mtp-getfile, mtp-delfile
+LIMIT_SEND=300     # mtp-sendfile: a .prg is a few hundred kilobytes
+
 bounded() {
   secs=$1; shift
-  perl -e 'alarm shift; exec @ARGV or exit 127' "$secs" "$@"
+  perl -e 'alarm shift; exec { $ARGV[0] } @ARGV or exit 127' "$secs" "$@"
+}
+
+# The last lines a failed call printed, to stderr, so a failure says what libmtp said.
+tail_of() {
+  printf '%s\n' "$1" | quiet | tail -n 5 >&2
 }
 
 # Every libmtp tool prefixes its real output with one of these per folder on the
@@ -119,11 +135,12 @@ LISTING=
 load_listing() {
   # The status is taken before the filter: at the end of a pipe it would be the filter's.
   status=0
-  raw=$(bounded 60 mtp-files 2>&1) || status=$?
+  raw=$(bounded $LIMIT_LIST mtp-files 2>&1) || status=$?
   LISTING=$(printf '%s\n' "$raw" | quiet)
-  if [ "$status" -ge 128 ]; then
-    die_no_watch "The watch did not finish listing its files within 60 s (mtp-files was stopped)."
+  if [ "$status" -eq $STOPPED ]; then
+    die_no_watch "The watch did not finish listing its files within ${LIMIT_LIST}s (mtp-files was stopped)."
   elif [ "$status" -ne 0 ]; then
+    tail_of "$raw"
     die_no_watch "Listing the files on the watch failed (mtp-files exited $status)."
   fi
   case $LISTING in
@@ -147,10 +164,11 @@ FOLDER=
 
 load_folder() {
   status=0
-  raw=$(bounded 60 mtp-folders 2>&1) || status=$?
-  if [ "$status" -ge 128 ]; then
-    die_no_watch "The watch did not finish listing its folders within 60 s (mtp-folders was stopped)."
+  raw=$(bounded $LIMIT_LIST mtp-folders 2>&1) || status=$?
+  if [ "$status" -eq $STOPPED ]; then
+    die_no_watch "The watch did not finish listing its folders within ${LIMIT_LIST}s (mtp-folders was stopped)."
   elif [ "$status" -ne 0 ]; then
+    tail_of "$raw"
     die_no_watch "Listing the folders on the watch failed (mtp-folders exited $status)."
   fi
   folders=$(printf '%s\n' "$raw" | quiet)
@@ -242,12 +260,15 @@ resolve_wait() {
 # for the whole budget. A watch in the 0003 state can end the wait this way, and the
 # detection that follows then finds no watch and is retried (retry, below).
 #
-# A probe stopped on its time limit is "not yet", whatever it printed first: that is
-# the 0003 state, and the next look may find the watch ready.
+# A probe stopped on its time limit, $1 seconds, is "not yet", whatever it printed
+# first: that is the 0003 state, and the next look may find the watch ready. A probe
+# that crashed (any other status of 128 or more) is a libmtp that fails some other
+# way, and ends the wait as above, so that the detection reports it.
 watch_present() {
   status=0
-  out=$(bounded 15 mtp-detect 2>&1) || status=$?
-  [ "$status" -lt 128 ] || return 1
+  out=$(bounded "$1" mtp-detect 2>&1) || status=$?
+  [ "$status" -ne $STOPPED ] || return 1
+  [ "$status" -lt 128 ] || return 0
   case $out in
     ''|*"No raw devices found."*) return 1 ;;
     *)                            return 0 ;;
@@ -278,7 +299,15 @@ cmd_wait() {
   deadline=$((start + WAIT_SECONDS))
   echo "Waiting up to ${WAIT_SECONDS}s for a watch to be connected..."
   while :; do
-    if watch_present; then
+    # A look never runs past the budget: its time limit is cut to what is left of
+    # it, at least a second, so WAIT=2 is over in about 2 s rather than the full
+    # LIMIT_DETECT of a probe that hangs. The deadline is checked before each look.
+    now=$(date +%s)
+    [ "$now" -le "$deadline" ] || break
+    limit=$((deadline - now))
+    [ "$limit" -le $LIMIT_DETECT ] || limit=$LIMIT_DETECT
+    [ "$limit" -ge 1 ] || limit=1
+    if watch_present "$limit"; then
       echo "Watch connected after $(($(date +%s) - start))s."
       return 0
     fi
@@ -318,7 +347,10 @@ cmd_detect() {
   id=$(printf '%s\n' "$LISTING" | awk '
     /^File ID:/                                    { found = $3 }
     $1 == "Filename:" && $2 == "GarminDevice.xml"  { print found; exit }')
-  [ -n "$id" ] || die \
+  # Retried (exit 3) rather than final: a watch that has only just started to offer
+  # MTP can list its files before it lists them all. A watch that really has no
+  # GarminDevice.xml costs the retries, and then DEVICE stands in, as the message says.
+  [ -n "$id" ] || die_again \
     "GARMIN/GarminDevice.xml is not on the watch, so the device cannot be identified." \
     "Name the device yourself and the detection is skipped:" \
     "  make sideload DEVICE=<device>"
@@ -328,20 +360,32 @@ cmd_detect() {
   tmpdir=${TMPDIR:-/tmp}
   tmp=$(mktemp "${tmpdir%/}/sideload.XXXXXX") || die "Could not create a temporary file."
   trap 'rm -f "$tmp"' EXIT
+  # dash does not run the EXIT trap when a signal ends the script, so a Ctrl-C
+  # would leave the file behind; exiting from a signal's own trap runs it.
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
   # The first read right after the watch starts offering MTP can fail, and the next
-  # succeed, so a failed read is worth another attempt (exit 3). Its exit status is
-  # not trusted for anything else; what was read is. A read stopped on its time limit
-  # may have left part of the file, so it is refused rather than parsed.
+  # succeed, so a failed read is worth another attempt (exit 3). A read stopped on
+  # its time limit may have left part of the file, so it is refused rather than
+  # parsed. Its other statuses are not measured, so they are not trusted on their
+  # own: what was read decides. A read that failed and left part of the file is
+  # caught below, when the part number is not in it.
   status=0
-  bounded 60 mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || status=$?
-  [ "$status" -lt 128 ] || die_again "Reading GarminDevice.xml off the watch did not finish within 60 s."
-  [ -s "$tmp" ] || die_again "Could not read GarminDevice.xml off the watch."
+  bounded $LIMIT_LIST mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || status=$?
+  [ "$status" -ne $STOPPED ] || die_again "Reading GarminDevice.xml off the watch did not finish within ${LIMIT_LIST}s."
+  [ -s "$tmp" ] || die_again "Could not read GarminDevice.xml off the watch (mtp-getfile exited $status)."
 
   # There is exactly one <Model> element, so the anchor is unambiguous. The plain
   # <PartNumber> is not: the file carries some 140 more of them, belonging to maps
-  # and other installed content.
+  # and other installed content. No part number in a read that failed is a file cut
+  # short, worth another attempt; in a read that succeeded it is the file itself.
   part=$(sed -n 's|.*<Model><PartNumber>\([^<]*\)</PartNumber>.*|\1|p' "$tmp")
-  [ -n "$part" ] || die "GarminDevice.xml has no <Model><PartNumber>."
+  if [ -z "$part" ]; then
+    [ "$status" -eq 0 ] || die_again \
+      "Reading GarminDevice.xml off the watch failed (mtp-getfile exited $status) and left no part number."
+    die "GarminDevice.xml has no <Model><PartNumber>."
+  fi
 
   # Part numbers are unique across the SDK's device definitions -- 151 of them
   # across the 89 devices installed when this was written, no collisions -- so a
@@ -405,14 +449,14 @@ cmd_install() {
   old=$(ids_in_folder "$apps" "$base")
   if [ -n "$old" ]; then
     printf '%s\n' "$old" | while read -r id; do
-      bounded 60 mtp-delfile -n "$id" >/dev/null 2>&1 || true
+      bounded $LIMIT_LIST mtp-delfile -n "$id" >/dev/null 2>&1 || true
     done
     load_listing
     still=$(ids_in_folder "$apps" "$base")
     [ -z "$still" ] || die_again \
-      "Could not remove the copy of $base already on the watch." \
-      "Sending now would leave two files of that name. Disconnect the watch," \
-      "reconnect it and try again."
+      "Could not remove the copy of $base already on the watch; nothing was sent," \
+      "since that would leave two files of that name. Should this keep failing," \
+      "disconnect the watch and connect it again."
   fi
 
   # mtp-sendfile resolves its destination as an object that already exists, so a
@@ -422,11 +466,22 @@ cmd_install() {
   # other outcome, so the new object id is what says the transfer happened.
   #
   # Bounded too, generously: a .prg is a few hundred kilobytes and goes over in
-  # seconds. A transfer that was stopped prints no new id, and is reported as failed.
+  # seconds. Its status is taken before the filter, as load_listing takes mtp-files's:
+  # a transfer stopped on its time limit, or one that exited non-zero (it exits 0 for
+  # a transfer and for a skip alike, so non-zero is a failure), counts as failed even
+  # when it printed a new id, since the size check below could pass on what it left.
   # A failed transfer is retried (exit 3), and is safe to retry: should it have left
-  # a partial copy behind, the next attempt finds it in the folder and deletes it
-  # before sending, as it does an old copy.
-  out=$(bounded 300 mtp-sendfile "$prg" "$APPS" 2>&1 | quiet)
+  # a copy behind, the next attempt finds it in the folder and deletes it before
+  # sending, as it does an old copy.
+  status=0
+  raw=$(bounded $LIMIT_SEND mtp-sendfile "$prg" "$APPS" 2>&1) || status=$?
+  out=$(printf '%s\n' "$raw" | quiet)
+  if [ "$status" -eq $STOPPED ]; then
+    die_again "The transfer of $base did not finish within ${LIMIT_SEND}s (mtp-sendfile was stopped)."
+  elif [ "$status" -ne 0 ]; then
+    tail_of "$raw"
+    die_again "Transfer failed: mtp-sendfile exited $status."
+  fi
   newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ -z "$newid" ]; then
     printf '%s\n' "$out" >&2
@@ -441,9 +496,10 @@ cmd_install() {
     /^File ID:/                                     { found = $3 }
     found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
   if [ "$landed" != "$size" ]; then
-    bounded 60 mtp-delfile -n "$newid" >/dev/null 2>&1 || true
+    bounded $LIMIT_LIST mtp-delfile -n "$newid" >/dev/null 2>&1 || true
     die_again "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
-        "The partial copy has been removed. Reconnect the watch and try again."
+        "The partial copy has been removed. Should this keep failing, disconnect the" \
+        "watch and connect it again."
   fi
 
   echo "Installed $base ($size bytes) to $APPS."
@@ -458,22 +514,34 @@ cmd_install() {
 # much further. Each attempt is a fresh run of this script, so a failure that ends it
 # with exit cannot end the loop as well.
 #
-# TRIES and BACKOFF are screened and trimmed as WAIT and EVERY are, and refused with
+# TRIES and BACKOFF are screened and trimmed as WAIT and EVERY are, held to at most
+# MAX_TRIES and MAX_BACKOFF -- so the doubled gap stays a number sleep takes, and a
+# mistyped 99999999999999999999 is refused rather than overflowing -- and refused with
 # their own status (4): a usage error must not read as a watch that cannot be
 # identified, which an explicit DEVICE would then stand in for. Called with neither
 # detect nor install, it checks them and does nothing else, so make sideload can
 # refuse a mistyped value before it waits minutes for a watch rather than after.
+MAX_TRIES=20
+MAX_BACKOFF=600
+
 cmd_retry() {
   given_tries=$1; given_backoff=$2; shift 2
+  # Length first: a digit string too long for the shell's arithmetic is refused
+  # before any test reads it as a number.
   case $given_tries in
     *[!0-9]*|'') tries=0 ;;
-    *)           decimal "$given_tries"; tries=$DECIMAL ;;
+    *)           decimal "$given_tries"; tries=$DECIMAL
+                 [ ${#tries} -le 2 ] || tries=0 ;;
   esac
-  [ "$tries" -gt 0 ] || die_value "TRIES must be a positive number of attempts, and TRIES=$given_tries is not."
+  [ "$tries" -gt 0 ] && [ "$tries" -le $MAX_TRIES ] || die_value \
+    "TRIES must be a number of attempts from 1 to $MAX_TRIES, and TRIES=$given_tries is not."
   case $given_backoff in
-    *[!0-9]*|'') die_value "BACKOFF must be a number of seconds, and BACKOFF=$given_backoff is not." ;;
-    *)           decimal "$given_backoff"; gap=$DECIMAL ;;
+    *[!0-9]*|'') gap=-1 ;;
+    *)           decimal "$given_backoff"; gap=$DECIMAL
+                 [ ${#gap} -le 3 ] || gap=-1 ;;
   esac
+  [ "$gap" -ge 0 ] && [ "$gap" -le $MAX_BACKOFF ] || die_value \
+    "BACKOFF must be a number of seconds from 0 to $MAX_BACKOFF, and BACKOFF=$given_backoff is not."
   case ${1:-} in
     '')      [ $# -eq 0 ] || die_value "usage: $0 retry <tries> <backoff> [detect | install <prg>]"; return 0 ;;
     detect)  [ $# -eq 1 ] || die_value "usage: $0 retry <tries> <backoff> detect"; what="Detecting the watch" ;;
@@ -490,13 +558,19 @@ cmd_retry() {
       *)   exit "$status" ;;
     esac
     if [ "$n" -ge "$tries" ]; then
-      say "$what failed $tries times; giving up."
+      if [ "$tries" -eq 1 ]; then
+        say "$what failed; not tried again (TRIES=1)."
+      else
+        say "$what failed $tries times; giving up."
+      fi
       exit "$status"
     fi
     say "$what failed (attempt $n of $tries); trying again in ${gap}s."
     sleep "$gap"
     n=$((n + 1))
+    # Doubled, but never past an hour, however many attempts are left.
     gap=$((gap * 2))
+    [ "$gap" -le 3600 ] || gap=3600
   done
 }
 

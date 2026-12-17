@@ -991,7 +991,8 @@ make export EDITION=premium VERSION=beta
 # minutes for the watch to appear and retrying what fails
 make sideload
 
-# ... and look for the watch only once, when it is on its cable already
+# ... and skip the wait, when the watch is on its cable already; the detection and
+# the installation are still retried
 make sideload WAIT=0
 
 # regenerate both editions' launcher icons and their jungle mappings, and both store
@@ -1442,22 +1443,28 @@ call (#254):
   is not retried.
 * **Every libmtp call has a time limit**: 15 s for a look, 60 s for a listing, a read or a delete,
   300 s for the transfer. A look that runs out counts as no watch yet, and any other call that runs
-  out as a failed attempt. macOS has no `timeout`, so the limit is set with `perl`, which macOS and
+  out as a failed attempt. A call that crashes is reported as a failure, with what it printed, not
+  taken for a watch that is slow to answer. macOS has no `timeout`, so the limit is set with `perl`, which macOS and
   Linux both ship.
 
 Each of these is a variable:
 
 ```bash
 make sideload                   # wait up to five minutes, look every 5 s, six attempts each
-make sideload WAIT=0            # the watch is on its cable already: look once
+make sideload WAIT=0            # the watch is on its cable already: no wait, still retried
+make sideload WAIT=0 TRIES=1    # look once, try once, and stop at the first failure
 make sideload WAIT=60 EVERY=10  # give up after a minute, looking every 10 seconds
 make sideload TRIES=1           # one attempt at the detection, one at the installation
 make sideload BACKOFF=2         # 2, 4, 8, 16 and 32 s between the attempts
 ```
 
 `WAIT=1` means "yes, wait", for five minutes, rather than "wait one second", since a one-second wait
-is no different from not waiting at all; `WAIT=0`, `no` or an empty `WAIT` does not wait. The wait is
-always bounded -- there is no spelling of it that polls for ever.
+is no different from not waiting at all. `WAIT=0`, `no` or an empty `WAIT` skips the wait and goes
+straight to the detection, which is still retried up to `TRIES` times: with no watch on the cable,
+that is six listings and 155 s of backoff before it gives up, so `WAIT=0 TRIES=1` is the way to look
+just once. The wait is always bounded -- there is no spelling of it that polls for ever -- and a look
+never runs past it: a probe's time limit is cut to what is left of `WAIT`. `TRIES` goes up to 20 and
+`BACKOFF` up to 600 s, and a gap never grows past an hour.
 
 The SDK's device definitions, which the detection matches the part number against, are read from
 `CIQ_HOME`, the SDK manager's directory. Its default is the macOS path; on Linux, pass the directory

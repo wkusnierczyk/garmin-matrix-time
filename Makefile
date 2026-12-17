@@ -185,15 +185,16 @@ DEVICES ?= $(DEVICE)
 # and the first MTP access once it answers can still fail.
 #
 # WAIT is how long it looks for a watch before giving up, 300 s by default; WAIT=0
-# (or empty, or no) does not look at all, and the first probe decides. WAIT=1 is
-# "yes" rather than one second, the script's own 300 s; tools/sideload.sh carries the
-# spelling. EVERY is the gap between one look and the next: a look is a single
-# mtp-detect, which answers in well under a second, and 5 s finds the watch soon after
-# it appears. TRIES is how many times detection, and then installation, are attempted
-# while they fail in a way another attempt may not (no watch answered, or a read or
-# transfer that failed); BACKOFF is the gap before the second attempt, doubled after
-# each failure: 5, 10, 20, 40 and 80 s by default. A build that fails is not retried.
-## Seconds sideload looks for a watch before giving up; 0 does not look
+# (or empty, or no) skips the wait and goes straight to the detection, which still
+# retries (TRIES=1 as well looks once). WAIT=1 is "yes" rather than one second, the
+# script's own 300 s; tools/sideload.sh carries the spelling. EVERY is the gap between
+# one look and the next: a look is a single mtp-detect, which answers in well under a
+# second, and 5 s finds the watch soon after it appears. TRIES is how many times
+# detection, and then installation, are attempted while they fail in a way another
+# attempt may not (no watch answered, or a read or transfer that failed), at most 20;
+# BACKOFF is the gap before the second attempt, at most 600 s, doubled after each
+# failure: 5, 10, 20, 40 and 80 s by default. A build that fails is not retried.
+## How long sideload waits for a watch: 1 for 300 s, 0 for no wait, or a number of seconds
 WAIT ?= 300
 ## Seconds between sideload's looks for a watch
 EVERY ?= 5
@@ -371,7 +372,8 @@ test: sim
 # runs first and would fail again the same way.
 #
 # The wait is a separate call ahead of all that, and unconditional: with WAIT=0
-# the script returns without looking at anything or printing anything. Keeping the
+# the script returns without looking at anything or printing anything, and the
+# detection, with its retries, comes straight after. Keeping the
 # whole spelling of WAIT -- what counts as "yes", what the default budget is -- in
 # one place there beats splitting it between a make conditional and a shell case.
 #
