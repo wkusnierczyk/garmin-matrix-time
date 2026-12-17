@@ -22,6 +22,11 @@ No user-visible effect on either watch face:
 * CI builds, exports and tests every push to a `dev-*` release branch as well as to `main` and every
   pull request, so each change merged into a release's branch is built before `main` is
   fast-forwarded to it. (#258)
+* `make export` fails when `monkeyc` fails, also when its last line of output has no newline, which
+  used to hide the failure and report `Export complete`, and when no exit status reaches the filter
+  at all. `make test` prints the suite's output as it is, backslashes included: a `\c` in it used to
+  cut it short, the summary line with it, and fail a suite that passed. The stamp's message for a
+  malformed `APP_COMMIT` shows it as given. (#255)
 
 ## 1.1.2 -- 2026-10-11
 
