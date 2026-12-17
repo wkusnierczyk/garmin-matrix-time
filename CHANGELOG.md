@@ -22,6 +22,10 @@ No user-visible effect on either watch face:
 * CI builds, exports and tests every push to a `dev-*` release branch as well as to `main` and every
   pull request, so each change merged into a release's branch is built before `main` is
   fast-forwarded to it. (#258)
+* The README opens with more badges after the build badge: each edition's version in the Connect IQ
+  store, Lite's rating, each edition's downloads, the license and the latest GitHub release. Premium
+  gets a rating badge once it has a review. The README no longer says Premium is not published, and
+  links its store listing beside Lite's. (#260)
 * CI and the release workflow build in our own tester image, `ghcr.io/wkusnierczyk/connectiq-tester`
   (`9.3.1-2026-12-16-4`: SDK 9.3.1 on Ubuntu 24.04, 180 device definitions, every product both
   manifests name), pinned by digest, instead of `ghcr.io/matco/connectiq-tester` v2.10.0 (SDK 9.2.0),
