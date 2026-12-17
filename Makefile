@@ -318,7 +318,9 @@ run: build sim
 # there were tests to run at all. The summary line is the only signal there is, and it
 # is unambiguous -- "PASSED (passed=N, failed=0, errors=0)" or "FAILED (...)" in the
 # first column -- so the grep is anchored there rather than matching the word anywhere
-# in the log, where a test name could supply it (#23).
+# in the log, where a test name could supply it (#23). The output is printed with printf
+# rather than echo, whose sh variant, macOS's /bin/sh among them, reads backslash escapes:
+# echo "a\cb" prints "a" and drops the rest (#255).
 ## Run the unit tests in the simulator [DEVICE EDITION SIM_PORT]
 test: sim
 	$(require_sdk)
@@ -327,8 +329,8 @@ test: sim
 	@$(MONKEYC) $(TEST_FLAGS) -o test_build.prg
 	@echo "Loading tests into simulator..."
 	@output=$$($(MONKEYDO) test_build.prg $(DEVICE) -t 2>&1); \
-	  echo "$$output"; \
-	  echo "$$output" | grep -qE '^PASSED \(' || { \
+	  printf '%s\n' "$$output"; \
+	  printf '%s\n' "$$output" | grep -qE '^PASSED \(' || { \
 	    echo "Unit tests did not report PASSED."; exit 1; }
 
 # Sideloading goes over MTP rather than mass storage. macOS does not mount MTP
@@ -412,8 +414,10 @@ sideload:
 #   - monkeyc's exit status. A pipeline reports its LAST command's status, so a
 #     plain "monkeyc | awk" would report awk's and make every failed export look
 #     successful. "set -o pipefail" is not portable to every shell make might run
-#     a recipe under, so the status crosses the pipe as a sentinel line that awk
-#     strips and exits with;
+#     a recipe under, so the status crosses the pipe as a sentinel that awk
+#     strips and exits with. It is matched anywhere in a line, not only at the
+#     start: when monkeyc's last line of output has no newline, the sentinel joins
+#     it, and awk prints what comes before it and takes the status after it (#255);
 #   - stderr, which stays out of the pipe entirely. Only stdout carries the
 #     progress lines, so a compiler error reaches the terminal unfiltered and
 #     unbuffered, exactly as before;
@@ -446,7 +450,8 @@ else
 	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
 	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
 	@{ $(MONKEYC) $(EXPORT_FLAGS) -o "$(EXPORT_STAGE)/$(APP).iq"; echo "$(EXPORT_STATUS)$$?"; } | awk -v s='$(EXPORT_STATUS)' '\
-	  index($$0, s) == 1 { status = substr($$0, length(s) + 1); next } \
+	  (i = index($$0, s)) > 0 { if (i > 1) print substr($$0, 1, i - 1); \
+	    status = substr($$0, i + length(s)); fflush(); next } \
 	  $$0 ~ /^[0-9]+ OUT OF [0-9]+ DEVICES BUILT$$/ { \
 	    printf "%*d OUT OF %s DEVICES BUILT\n", length($$4), $$1, $$4; fflush(); next } \
 	  { print; fflush() } \
