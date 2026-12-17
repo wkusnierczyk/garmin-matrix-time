@@ -1421,7 +1421,15 @@ product installs without complaint and fails only once the watch tries to run it
 to find out.
 
 What landed is verified rather than assumed. The size is read back off the watch and compared with the
-local file, and a short copy is deleted instead of being left to fail on the wrist. None of this can
+local file, and a short copy is deleted instead of being left to fail on the wrist. So is whatever a
+transfer that failed leaves behind, whether it was stopped, crashed or exited with an error, and a
+copy whose size cannot be read back afterwards, complete or not (#265). The copy already on the
+watch is deleted before the transfer, so once the removal of what the transfer left is confirmed,
+the watch has no copy of the `.prg` rather than part of one, and the run says so. When it cannot be
+confirmed -- a delete or a listing that was itself stopped, failed or crashed, or a listing that
+found no watch -- the run says instead that a partial copy may be left, and the next
+`make sideload` removes it before it sends. It also removes what a run interrupted with Ctrl-C
+during the transfer leaves, since that run removes nothing on its way out. None of this can
 lean on exit statuses -- `mtp-sendfile` exits 0 whether it transferred the file or skipped it
 entirely -- so the script reads the tools' output instead, and the comments in it say where each of
 those quirks was measured.
@@ -1447,8 +1455,9 @@ call (#254):
   300 s for the transfer. A look that runs out counts as no watch yet, and any other call that runs
   out as a failed attempt. A call that crashes -- a libmtp broken by an upgrade, say -- ends the run
   at once, with what it printed and the signal that ended it: it is libmtp failing, not a watch that
-  is slow to answer, and it is not retried. macOS has no `timeout`, so the limit is set with `perl`,
-  which macOS and Linux both ship.
+  is slow to answer, and it is not retried. That includes a delete, and a transfer that crashes first
+  has what it left removed. macOS has no `timeout`, so the limit is set with `perl`, which macOS and
+  Linux both ship.
 
 Each of these is a variable:
 
