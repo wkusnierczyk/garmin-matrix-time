@@ -419,11 +419,13 @@ sideload:
 #     a recipe under, so the status crosses the pipe as a sentinel that awk
 #     strips and exits with. It is matched where it ends a line, followed by
 #     digits only, not only at the start: when monkeyc's last line of output has
-#     no newline, the sentinel joins it, and awk prints what comes before it and
-#     takes the status after it. The last match wins, so the sentinel's text in
-#     monkeyc's own output cannot stand in for the real one, which comes last.
-#     No sentinel at all, as when the shell running monkeyc is killed before it
-#     prints one, fails the export rather than reading as status 0 (#255);
+#     no newline, the sentinel joins it, and awk strips it, takes the status after
+#     it, and handles what comes before it as any other line, a progress line
+#     padded. Only a sentinel on the last line counts, since every line clears
+#     the status, so the sentinel's text earlier in monkeyc's own output cannot
+#     stand in for the real one, which comes last. No sentinel at all, as when the
+#     shell running monkeyc is killed before it prints one, fails the export
+#     rather than reading as status 0 (#255);
 #   - stderr, which stays out of the pipe entirely. Only stdout carries the
 #     progress lines, so a compiler error reaches the terminal unfiltered and
 #     unbuffered, exactly as before;
@@ -432,6 +434,9 @@ sideload:
 #
 # Any line the pattern does not match passes through untouched: BUILD SUCCESSFUL,
 # warnings, errors, and whatever monkeyc adds next.
+#
+# awk takes EXPORT_STATUS as part of a regular expression, so it must contain no
+# regular-expression metacharacters: letters, digits, "_" and ":" only.
 EXPORT_STATUS := __monkeyc_status__:
 
 ## Build the signed .iq store bundle [EDITION VERSION]
@@ -456,8 +461,9 @@ else
 	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
 	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
 	@{ $(MONKEYC) $(EXPORT_FLAGS) -o "$(EXPORT_STAGE)/$(APP).iq"; echo "$(EXPORT_STATUS)$$?"; } | awk -v s='$(EXPORT_STATUS)' '\
-	  match($$0, s "[0-9]+$$") { if (RSTART > 1) print substr($$0, 1, RSTART - 1); \
-	    status = substr($$0, RSTART + length(s)); fflush(); next } \
+	  { status = "" } \
+	  match($$0, s "[0-9]+$$") { status = substr($$0, RSTART + length(s)); if (RSTART == 1) next; \
+	    $$0 = substr($$0, 1, RSTART - 1) } \
 	  $$0 ~ /^[0-9]+ OUT OF [0-9]+ DEVICES BUILT$$/ { \
 	    printf "%*d OUT OF %s DEVICES BUILT\n", length($$4), $$1, $$4; fflush(); next } \
 	  { print; fflush() } \
