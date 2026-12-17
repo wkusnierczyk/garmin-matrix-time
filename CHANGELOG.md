@@ -31,6 +31,14 @@ No user-visible effect on either watch face:
   at all. `make test` prints the suite's output as it is, backslashes included: a `\c` in it used to
   cut it short, the summary line with it, and fail a suite that passed. The stamp's message for a
   malformed `APP_COMMIT` shows it as given. (#255)
+* CI and the release workflow build in our own tester image, `ghcr.io/wkusnierczyk/connectiq-tester`
+  (`9.3.1-2026-12-16-4`: SDK 9.3.1 on Ubuntu 24.04, 180 device definitions, every product both
+  manifests name), pinned by digest, instead of `ghcr.io/matco/connectiq-tester` v2.10.0 (SDK 9.2.0),
+  so that no third party redistributes Garmin's device definitions for us. The image is private: its
+  jobs pull it with the run's own token, and are skipped for a pull request from a fork. Both
+  editions build, export and pass their tests in it, with no warnings, in the simulator; a build by
+  SDK 9.3.1 is not yet verified on a watch. The SDK changes the compiled output, so a bundle carried
+  over from 1.1.2 is rebuilt code under 9.3.1, no longer byte-identical to 1.1.2's. (#257)
 
 ## 1.1.2 -- 2026-10-11
 
