@@ -13,7 +13,7 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
-## 1.2.0 -- 2026-12-18
+## 1.2.0 -- 2026-12-17
 
 Tooling and documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at
 1.1.0. This release carries Lite's 1.0.1 bundle and Premium's 1.1.0 bundle over, both now built by SDK
