@@ -13,6 +13,17 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* The README opens with more badges after the build badge: each edition's version in the Connect IQ
+  store, Lite's rating, each edition's downloads, the license and the latest GitHub release. Premium
+  gets a rating badge once it has a review. The README no longer says Premium is not published, and
+  links its store listing beside Lite's. (#260)
+
 ## 1.1.2 -- 2026-10-11
 
 Documentation only, the README and a `Makefile` comment: neither watch face changes, and Lite stays
