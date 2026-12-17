@@ -1443,9 +1443,10 @@ call (#254):
   is not retried.
 * **Every libmtp call has a time limit**: 15 s for a look, 60 s for a listing, a read or a delete,
   300 s for the transfer. A look that runs out counts as no watch yet, and any other call that runs
-  out as a failed attempt. A call that crashes is reported as a failure, with what it printed, not
-  taken for a watch that is slow to answer. macOS has no `timeout`, so the limit is set with `perl`, which macOS and
-  Linux both ship.
+  out as a failed attempt. A call that crashes -- a libmtp broken by an upgrade, say -- ends the run
+  at once, with what it printed and the signal that ended it: it is libmtp failing, not a watch that
+  is slow to answer, and it is not retried. macOS has no `timeout`, so the limit is set with `perl`,
+  which macOS and Linux both ship.
 
 Each of these is a variable:
 
@@ -1462,9 +1463,11 @@ make sideload BACKOFF=2         # 2, 4, 8, 16 and 32 s between the attempts
 is no different from not waiting at all. `WAIT=0`, `no` or an empty `WAIT` skips the wait and goes
 straight to the detection, which is still retried up to `TRIES` times: with no watch on the cable,
 that is six listings and 155 s of backoff before it gives up, so `WAIT=0 TRIES=1` is the way to look
-just once. The wait is always bounded -- there is no spelling of it that polls for ever -- and a look
-never runs past it: a probe's time limit is cut to what is left of `WAIT`. `TRIES` goes up to 20 and
-`BACKOFF` up to 600 s, and a gap never grows past an hour.
+just once. The wait is always bounded -- there is no spelling of it that polls for ever. A look starts
+only before the end of `WAIT`, and its time limit is cut to what is left of it, but never below 5 s,
+since a watch can take a couple of seconds to answer: the wait can therefore run up to 5 s past
+`WAIT`, never the full 15 s of a look that hangs. `WAIT` goes up to 3600 s and `EVERY` up to 600 s,
+`TRIES` up to 20 and `BACKOFF` up to 600 s, and a gap never grows past an hour.
 
 The SDK's device definitions, which the detection matches the part number against, are read from
 `CIQ_HOME`, the SDK manager's directory. Its default is the macOS path; on Linux, pass the directory

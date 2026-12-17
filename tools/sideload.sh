@@ -55,7 +55,10 @@ CIQ_HOME=${CIQ_HOME:-$HOME/Library/Application Support/Garmin/ConnectIQ}
 #   3  the watch answered, then a read or a transfer failed or was stopped: retried,
 #      since a watch that has only just started to offer MTP can fail its first access
 #      and answer the next; then treated as 1.
-#   4  a value make passed in is not usable (TRIES, BACKOFF): fatal.
+#   4  a value make passed in is not usable (WAIT, EVERY, TRIES, BACKOFF): not a
+#      number, or out of range. Fatal.
+#
+# A libmtp call that crashed is exit 1: libmtp failing, not a watch being slow.
 #
 # Without the split between 1 and 3, every failure would be retried, and a run that
 # can only fail the same way -- a watch whose device definition is not downloaded --
@@ -96,22 +99,35 @@ require_libmtp() {
 # (STOPPED), and may have printed part of its output, so its caller checks the status
 # as well as the output. Only 142 means "stopped on the time limit": any other status
 # of 128 or more is a call that crashed -- a dyld abort after a libmtp upgrade, a
-# segfault -- and is reported as a failure, with what the call printed, never
-# mistaken for a watch that is slow to answer. Every libmtp call in this script goes
-# through here, with one of these limits:
+# segfault -- and ends the run at once with exit 1 (crashed, below), showing what
+# the call printed and the signal: it is never retried, and never taken for a watch
+# that is slow to answer. Every libmtp call in this script goes through here, with
+# one of these limits:
 STOPPED=142
 LIMIT_DETECT=15    # mtp-detect, which answers in about 0.2 s
 LIMIT_LIST=60      # mtp-files, mtp-folders (about 4 s), mtp-getfile, mtp-delfile
 LIMIT_SEND=300     # mtp-sendfile: a .prg is a few hundred kilobytes
+LOOK_FLOOR=5       # the shortest limit a look in the wait is given (cmd_wait)
 
 bounded() {
   secs=$1; shift
   perl -e 'alarm shift; exec { $ARGV[0] } @ARGV or exit 127' "$secs" "$@"
 }
 
-# The last lines a failed call printed, to stderr, so a failure says what libmtp said.
+# The last lines a failed call printed, to stderr, so a failure says what libmtp said;
+# nothing at all when it printed nothing.
 tail_of() {
-  printf '%s\n' "$1" | quiet | tail -n 5 >&2
+  last=$(printf '%s\n' "$1" | quiet | tail -n 5)
+  [ -z "$last" ] || printf '%s\n' "$last" >&2
+}
+
+# End the run for a libmtp call that crashed: $1 the tool, $2 its status (128 or
+# more, not STOPPED), $3 what it printed.
+crashed() {
+  tail_of "$3"
+  sig=$(kill -l $(($2 - 128)) 2>/dev/null || true)
+  die "$1 crashed (exit $2${sig:+, SIG$sig}): libmtp itself failed, not the watch." \
+      "Check the libmtp install (brew reinstall libmtp), then try again."
 }
 
 # Every libmtp tool prefixes its real output with one of these per folder on the
@@ -139,6 +155,8 @@ load_listing() {
   LISTING=$(printf '%s\n' "$raw" | quiet)
   if [ "$status" -eq $STOPPED ]; then
     die_no_watch "The watch did not finish listing its files within ${LIMIT_LIST}s (mtp-files was stopped)."
+  elif [ "$status" -ge 128 ]; then
+    crashed mtp-files "$status" "$raw"
   elif [ "$status" -ne 0 ]; then
     tail_of "$raw"
     die_no_watch "Listing the files on the watch failed (mtp-files exited $status)."
@@ -167,6 +185,8 @@ load_folder() {
   raw=$(bounded $LIMIT_LIST mtp-folders 2>&1) || status=$?
   if [ "$status" -eq $STOPPED ]; then
     die_no_watch "The watch did not finish listing its folders within ${LIMIT_LIST}s (mtp-folders was stopped)."
+  elif [ "$status" -ge 128 ]; then
+    crashed mtp-folders "$status" "$raw"
   elif [ "$status" -ne 0 ]; then
     tail_of "$raw"
     die_no_watch "Listing the folders on the watch failed (mtp-folders exited $status)."
@@ -214,6 +234,10 @@ WAIT_DEFAULT=300
 # end only the subshell.
 WAIT_SECONDS=0
 
+# The longest WAIT and EVERY taken: an hour of waiting, ten minutes between looks.
+MAX_WAIT=3600
+MAX_EVERY=600
+
 # Trim the leading zeros off a digit string, because shell arithmetic reads them
 # as octal: untrimmed, WAIT=010 waits 8 seconds while printing "010s", and
 # WAIT=08 is not a number at all -- this /bin/sh ends the run with "value too
@@ -247,6 +271,10 @@ resolve_wait() {
                            "  make sideload WAIT=<n>    look for up to <n> seconds" ;;
     *)                 decimal "$1"; WAIT_SECONDS=$DECIMAL ;;
   esac
+  # Length first, as in cmd_retry: a digit string too long for the shell's
+  # arithmetic is refused before any test reads it as a number.
+  [ ${#WAIT_SECONDS} -le 4 ] && [ "$WAIT_SECONDS" -le $MAX_WAIT ] || die_value \
+    "WAIT=$1 is longer than the ${MAX_WAIT}s a wait may last."
 }
 
 # Is there a watch on the bus? mtp-detect is the cheapest call that answers: it
@@ -262,13 +290,13 @@ resolve_wait() {
 #
 # A probe stopped on its time limit, $1 seconds, is "not yet", whatever it printed
 # first: that is the 0003 state, and the next look may find the watch ready. A probe
-# that crashed (any other status of 128 or more) is a libmtp that fails some other
-# way, and ends the wait as above, so that the detection reports it.
+# that crashed (any other status of 128 or more) ends the run (crashed, above),
+# rather than the wait being taken as answered or polled out in silence.
 watch_present() {
   status=0
   out=$(bounded "$1" mtp-detect 2>&1) || status=$?
   [ "$status" -ne $STOPPED ] || return 1
-  [ "$status" -lt 128 ] || return 0
+  [ "$status" -lt 128 ] || crashed mtp-detect "$status" "$out"
   case $out in
     ''|*"No raw devices found."*) return 1 ;;
     *)                            return 0 ;;
@@ -287,11 +315,13 @@ cmd_wait() {
   # into a busy one that probes the USB bus thousands of times a minute.
   given=${2:-5}
   case $given in
-    *[!0-9]*) every=0 ;;
-    *)        decimal "$given"; every=$DECIMAL ;;
+    *[!0-9]*|'') every=0 ;;
+    *)           decimal "$given"; every=$DECIMAL
+                 [ ${#every} -le 3 ] || every=0 ;;
   esac
-  [ "$every" -gt 0 ] || die "The polling interval must be a positive number of seconds," \
-                            "and EVERY=$given is not."
+  [ "$every" -gt 0 ] && [ "$every" -le $MAX_EVERY ] || die_value \
+    "The polling interval must be a number of seconds from 1 to $MAX_EVERY," \
+    "and EVERY=$given is not."
 
   require_libmtp mtp-detect
 
@@ -299,24 +329,31 @@ cmd_wait() {
   deadline=$((start + WAIT_SECONDS))
   echo "Waiting up to ${WAIT_SECONDS}s for a watch to be connected..."
   while :; do
-    # A look never runs past the budget: its time limit is cut to what is left of
-    # it, at least a second, so WAIT=2 is over in about 2 s rather than the full
-    # LIMIT_DETECT of a probe that hangs. The deadline is checked before each look.
+    # A look starts only before the deadline, and its time limit is cut to what is
+    # left of the budget, but never below LOOK_FLOOR: a watch can take a couple of
+    # seconds to answer mtp-detect, and a last look cut to one second would miss it.
+    # So the wait can run past WAIT by up to LOOK_FLOOR seconds, never by the full
+    # LIMIT_DETECT of a probe that hangs: WAIT=2 is over in at most 5 s, not 15.
     now=$(date +%s)
-    [ "$now" -le "$deadline" ] || break
+    [ "$now" -lt "$deadline" ] || break
     limit=$((deadline - now))
+    [ "$limit" -ge $LOOK_FLOOR ] || limit=$LOOK_FLOOR
     [ "$limit" -le $LIMIT_DETECT ] || limit=$LIMIT_DETECT
-    [ "$limit" -ge 1 ] || limit=1
     if watch_present "$limit"; then
       echo "Watch connected after $(($(date +%s) - start))s."
       return 0
     fi
     now=$(date +%s)
     [ "$now" -lt "$deadline" ] || break
-    # Nap what is left of the budget when that is less than a full interval, so
-    # the last look lands on the deadline rather than short of it.
+    # Nap what is left of the budget when that is less than a full interval, so the
+    # last look starts a second before the deadline rather than short of it. With
+    # less than a one-second nap left there is no last look: a nap of 0 would probe
+    # again at once, over and over, until the deadline.
     nap=$every
-    [ $((now + nap)) -le "$deadline" ] || nap=$((deadline - now))
+    if [ $((now + nap)) -ge "$deadline" ]; then
+      nap=$((deadline - now - 1))
+      [ "$nap" -ge 1 ] || break
+    fi
     # Said before the nap rather than after it, so each line announces the wait
     # it is about to sit through instead of reporting one that has just ended --
     # which would put a "still waiting" immediately above "Watch connected".
@@ -372,9 +409,13 @@ cmd_detect() {
   # own: what was read decides. A read that failed and left part of the file is
   # caught below, when the part number is not in it.
   status=0
-  bounded $LIMIT_LIST mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || status=$?
+  raw=$(bounded $LIMIT_LIST mtp-getfile "$id" "$tmp" 2>&1) || status=$?
   [ "$status" -ne $STOPPED ] || die_again "Reading GarminDevice.xml off the watch did not finish within ${LIMIT_LIST}s."
-  [ -s "$tmp" ] || die_again "Could not read GarminDevice.xml off the watch (mtp-getfile exited $status)."
+  [ "$status" -lt 128 ] || crashed mtp-getfile "$status" "$raw"
+  if [ ! -s "$tmp" ]; then
+    tail_of "$raw"
+    die_again "Could not read GarminDevice.xml off the watch (mtp-getfile exited $status)."
+  fi
 
   # There is exactly one <Model> element, so the anchor is unambiguous. The plain
   # <PartNumber> is not: the file carries some 140 more of them, belonging to maps
@@ -382,8 +423,8 @@ cmd_detect() {
   # short, worth another attempt; in a read that succeeded it is the file itself.
   part=$(sed -n 's|.*<Model><PartNumber>\([^<]*\)</PartNumber>.*|\1|p' "$tmp")
   if [ -z "$part" ]; then
-    [ "$status" -eq 0 ] || die_again \
-      "Reading GarminDevice.xml off the watch failed (mtp-getfile exited $status) and left no part number."
+    [ "$status" -eq 0 ] || { tail_of "$raw"; die_again \
+      "Reading GarminDevice.xml off the watch failed (mtp-getfile exited $status) and left no part number."; }
     die "GarminDevice.xml has no <Model><PartNumber>."
   fi
 
@@ -478,6 +519,8 @@ cmd_install() {
   out=$(printf '%s\n' "$raw" | quiet)
   if [ "$status" -eq $STOPPED ]; then
     die_again "The transfer of $base did not finish within ${LIMIT_SEND}s (mtp-sendfile was stopped)."
+  elif [ "$status" -ge 128 ]; then
+    crashed mtp-sendfile "$status" "$raw"
   elif [ "$status" -ne 0 ]; then
     tail_of "$raw"
     die_again "Transfer failed: mtp-sendfile exited $status."

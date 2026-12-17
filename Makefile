@@ -184,12 +184,13 @@ DEVICES ?= $(DEVICE)
 # absent from the USB bus, then present as Garmin 091e:0003 rather than its MTP id,
 # and the first MTP access once it answers can still fail.
 #
-# WAIT is how long it looks for a watch before giving up, 300 s by default; WAIT=0
+# WAIT is how long it looks for a watch before giving up, 300 s by default and at
+# most 3600, and it can run up to 5 s over (tools/sideload.sh, cmd_wait); WAIT=0
 # (or empty, or no) skips the wait and goes straight to the detection, which still
 # retries (TRIES=1 as well looks once). WAIT=1 is "yes" rather than one second, the
 # script's own 300 s; tools/sideload.sh carries the spelling. EVERY is the gap between
-# one look and the next: a look is a single mtp-detect, which answers in well under a
-# second, and 5 s finds the watch soon after it appears. TRIES is how many times
+# one look and the next, at most 600 s: a look is a single mtp-detect, which answers
+# in well under a second, and 5 s finds the watch soon after it appears. TRIES is how many times
 # detection, and then installation, are attempted while they fail in a way another
 # attempt may not (no watch answered, or a read or transfer that failed), at most 20;
 # BACKOFF is the gap before the second attempt, at most 600 s, doubled after each
@@ -383,8 +384,8 @@ test: sim
 # failed (exit 3). Exit 1 is not retried: it would fail the same way again. After
 # the retries, 2 is fatal and 3 counts as 1, so an explicit DEVICE stands in for a
 # watch that answers but cannot be identified, as before. Any other status -- 4, a
-# TRIES or BACKOFF that is not a number -- is fatal, and the two are checked before
-# the wait, so a mistyped one is refused at once. The build sits between the two
+# TRIES or BACKOFF that is not a number or is out of range -- is fatal, and the two
+# are checked before the wait, so a mistyped one is refused at once. The build sits between the two
 # and is not retried: a compiler error does not go away on a second try.
 #
 # build is reached through a sub-make (SUBMAKE, see above) rather than named as a
