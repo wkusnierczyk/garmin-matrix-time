@@ -1465,7 +1465,7 @@ hear about it first.
 
 The export step is a different check rather than a larger one. `monkeyc -e` builds every product in
 the edition's manifest, `manifest.xml` or `manifest-premium.xml`, and fails if any single one of them lacks a device definition -- so it covers what
-one-product-per-family cannot, and the `.iq` that gets uploaded is proved on every push instead of on
+one-product-per-family cannot, and the `.iq` that gets uploaded is proved on every CI run instead of on
 release day. It is the same `make export` a developer runs, with the same flags, so there is no second
 spelling of the build in the workflow; the bundle's size is logged and then discarded, since publishing
 it is release automation's business rather than this job's.
@@ -1607,8 +1607,9 @@ publishes: each edition the tag gives a new version needs a non-empty
 
 The tagged commit is not re-tested here. `build.yml` runs on every push to `main`, every push to a
 `dev-*` release branch and every pull request, so a tag placed on a commit that reached `main` the
-normal way has already been built, exported and tested; tagging something else is a deliberate act
-and is on you.
+normal way, a fast-forward to the head of `dev-<version>`, has already been built, exported and
+tested, on its push to `dev-<version>` and again on `main`; tagging something else is a deliberate
+act and is on you.
 
 #### Setting up the key
 
