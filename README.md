@@ -1470,16 +1470,28 @@ release day. It is the same `make export` a developer runs, with the same flags,
 spelling of the build in the workflow; the bundle's size is logged and then discarded, since publishing
 it is release automation's business rather than this job's.
 
-The `build` and `unit tests` jobs run in
-[`ghcr.io/matco/connectiq-tester`](https://github.com/matco/connectiq-tester), which carries the SDK,
-the device definitions and the simulator. The container is not a convenience:
-the SDK itself is a public download, but the device definitions `monkeyc` needs are fetched by the
-SDK manager from Garmin behind an account sign-in, one product at a time, and are not in the SDK
-archive. There is no headless fetch, so they have to arrive in the image. The image is pinned by
-digest rather than by tag -- a tag is mutable, and a retag upstream would swap both the build
+The `build` and `unit tests` jobs run in our own tester image, `ghcr.io/wkusnierczyk/connectiq-tester`,
+which carries the SDK, the device definitions and the simulator: tag `9.3.1-2026-12-16-4`, SDK 9.3.1 on
+Ubuntu 24.04 with the device definitions of 2026-12-16, 180 of them, among them every product both
+manifests name. The container is not a convenience: the SDK itself is a public download, but the
+device definitions `monkeyc` needs are fetched by the SDK manager from Garmin behind an account
+sign-in, one product at a time, and are not in the SDK archive. There is no headless fetch, so they
+have to arrive in the image. The image is ours rather than
+[`ghcr.io/matco/connectiq-tester`](https://github.com/matco/connectiq-tester), which CI used until
+1.2.0 (#257): it is built from the same recipe, with the device definitions taken from our own SDK
+manager installation, so that no third party redistributes Garmin's definitions on our behalf. The
+image is pinned by digest rather than by tag -- a tag is mutable, and a retag would swap both the build
 environment and the code CI runs with no diff here to show it -- so an SDK bump is a deliberate,
 visible change with a green run behind it. The `Makefile`, by contrast, deliberately follows whatever
 SDK the SDK manager has selected.
+
+The image is a private package. Each container job logs in to `ghcr.io` with the run's own
+`GITHUB_TOKEN`, which those jobs alone are given `packages: read` for, and the package grants this
+repository read access (its *Manage Actions access* setting); without the grant the pull is refused.
+A pull request from a fork cannot rely on either -- its run gets a read-only token, and the grant
+covers this repository, not its forks -- so for a fork's pull request the `build` and `unit tests`
+jobs are skipped and only the `consistency checks` run. The push that lands it builds and tests it in
+full.
 
 No workflow in this repository selects anything by a mutable name. The image is pinned by digest, and
 every action -- in `build.yml` and in [`release.yml`](#releases) alike -- by commit SHA, with the
@@ -1494,8 +1506,8 @@ every workflow that uses it.
 
 No developer key is involved in any of these three jobs. CI generates a throwaway one per run and
 discards it: `monkeyc` signs, it does not authenticate, so a build signed with a key made up on the
-spot proves everything one signed with the real key would -- and it lets a pull request from a fork
-build, which a secret never could. The real key, the identity every published app is signed with,
+spot proves everything one signed with the real key would, and a secret is something no pull
+request should be able to reach. The real key, the identity every published app is signed with,
 appears only in the release workflow; see [Releases](#releases).
 
 Every job checks out with Git LFS fetched. Several binaries here are LFS objects -- the launcher icon

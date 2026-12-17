@@ -15,11 +15,11 @@
 # signs, it does not authenticate: it accepts any key, so for proving that the
 # face compiles and that the bundle packages, a key made up on the spot proves
 # everything a real one would -- which is why build.yml makes one per run and
-# throws it away, and why pull requests from forks can still build. A release
-# artifact is different in kind. It is the file that goes to the store, and the
-# store identifies an app by the key it was signed with: signed with anything
-# else it is not an update of Matrix Time, it is a different app that cannot be
-# published over it. There is no throwaway version of being us.
+# throws it away. A release artifact is different in kind. It is the file that
+# goes to the store, and the store identifies an app by the key it was signed
+# with: signed with anything else it is not an update of Matrix Time, it is a
+# different app that cannot be published over it. There is no throwaway version
+# of being us.
 #
 # Three things keep that key away from everything but a release:
 #
@@ -112,20 +112,31 @@ jobs:
     # The gate. Everything about this job that touches the key depends on this
     # one line; see the note at the top.
     environment: release
+    # A job's permissions replace the workflow's, so contents: read is repeated;
+    # packages: read pulls the private tester image.
+    permissions:
+      contents: read
+      packages: read
     container:
-      # The same digest build.yml pins, for the same reasons -- a registry tag is
-      # mutable, and a retag upstream would swap the whole build environment with
-      # no diff here to show it. Bump all three together, deliberately: a release
-      # built in a different image from the one CI proved the commit in is not
-      # the thing that was proved.
-      image: ghcr.io/matco/connectiq-tester@sha256:64958e8fd2925d0c4986d72a9aa9d8e2101297a881354aab0118be2f1dc22105  # v2.10.0
+      # Our private tester image (#257), with the run's own credentials
+      # (packages: read above, and the package's grant to this repository; see
+      # the note at the top of build.yml). The same digest build.yml pins, for the
+      # same reasons -- a registry tag is mutable, and a retag would swap the
+      # whole build environment with no diff here to show it. Bump all three
+      # together, deliberately: a release built in a different image from the one
+      # CI proved the commit in is not the thing that was proved.
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:e9f244bedec9b27c8048504e8ed8322b6e76bbbc9d2cf971b226d21657998816  # 9.3.1-2026-12-16-4
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # The image is ubuntu:jammy plus the SDK and carries none of these. make
-      # because the build is spelled in the Makefile everywhere else and a second
-      # copy of the flags here would be free to drift from it; git so that
-      # actions/checkout clones rather than downloading a tarball; git-lfs so that
-      # its lfs: true does anything at all -- without it checkout fails outright.
-      # No python3: this job runs `make export`, which needs none.
+      # Our image carries all of these by design, and they are named here so that
+      # the job does not hinge on how it was built. make because the build is
+      # spelled in the Makefile everywhere else and a second copy of the flags
+      # here would be free to drift from it; git so that actions/checkout clones
+      # rather than downloading a tarball; git-lfs so that its lfs: true does
+      # anything at all -- without it checkout fails outright. No python3: this
+      # job runs `make export`, which needs none.
       - name: Install make, git and git-lfs
         run: |
           apt-get update
@@ -163,9 +174,9 @@ jobs:
       # flags: one signed .iq covering every product the edition's manifest names.
       # Both editions are signed with the same developer key; the store tells them
       # apart by their application ids, which differ between the manifests. HOME is
-      # set explicitly because the image put the device definitions in root's home
-      # while a container job runs with HOME=/github/home, and monkeyc finds them
-      # by expanding ~.
+      # set explicitly because the image keeps the SDK selection and the device
+      # definitions in root's home while a container job runs with
+      # HOME=/github/home, and monkeyc finds them by expanding ~.
       #
       # make export names the bundle by edition and version, MatrixTime-1.0.1.iq
       # (#216), and the asset keeps that name. Nothing downstream reads it -- the
