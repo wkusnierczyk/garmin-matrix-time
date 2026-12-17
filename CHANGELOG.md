@@ -48,6 +48,10 @@ No user-visible effect on either watch face:
   crashes partway has what it left removed, so the watch keeps the complete `.prg` or none, and a
   crash of any libmtp tool, a delete included, ends the run. The detection also works with GNU
   `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device definitions. (#254, #265)
+* The store images sit beside the store texts, in `store/<edition>/graphics/`: Lite's moved from
+  `resources/graphics/`, the watch app's resource tree, where no build read them, and Premium's from
+  `premium/graphics/`. `make graphics`, `make icons`, `make check-icons`, the Git LFS rules and the
+  README's images follow them; the images themselves are unchanged. (#256)
 
 ## 1.1.2 -- 2026-10-11
 
