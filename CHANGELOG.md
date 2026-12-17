@@ -22,6 +22,10 @@ No user-visible effect on either watch face:
 * CI builds, exports and tests every push to a `dev-*` release branch as well as to `main` and every
   pull request, so each change merged into a release's branch is built before `main` is
   fast-forwarded to it. (#258)
+* The README opens with more badges after the build badge: each edition's version in the Connect IQ
+  store, Lite's rating, each edition's downloads, the license and the latest GitHub release. Premium
+  gets a rating badge once it has a review. The README no longer says Premium is not published, and
+  links its store listing beside Lite's. (#260)
 * `make export` fails when `monkeyc` fails, also when its last line of output has no newline, which
   used to hide the failure and report `Export complete`, and when no exit status reaches the filter
   at all. `make test` prints the suite's output as it is, backslashes included: a `\c` in it used to
