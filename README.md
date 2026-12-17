@@ -1422,9 +1422,12 @@ to find out.
 
 What landed is verified rather than assumed. The size is read back off the watch and compared with the
 local file, and a short copy is deleted instead of being left to fail on the wrist. So is whatever a
-transfer that failed leaves behind, whether it was stopped, crashed or exited with an error: the copy
-already on the watch is deleted before the transfer, so the watch ends with the complete `.prg` or
-with none, never part of one, and the run says which (#265). None of this can
+transfer that failed leaves behind, whether it was stopped, crashed or exited with an error (#265).
+The copy already on the watch is deleted before the transfer, so once that removal is confirmed the
+watch has no copy of the `.prg` rather than part of one, and the run says so. When it cannot be
+confirmed -- a delete or a listing that was itself stopped or crashed -- the run says instead that a
+partial copy may be left, and the next `make sideload` removes it before it sends. So does a run
+interrupted during the transfer, with Ctrl-C, which removes nothing on its way out. None of this can
 lean on exit statuses -- `mtp-sendfile` exits 0 whether it transferred the file or skipped it
 entirely -- so the script reads the tools' output instead, and the comments in it say where each of
 those quirks was measured.

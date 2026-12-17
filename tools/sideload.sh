@@ -103,7 +103,7 @@ require_libmtp() {
 # printed and the signal: it is never retried, and never taken for a watch that is
 # slow to answer. That holds for mtp-delfile too, whose other statuses are ignored
 # (delete_ids). A crash after a send first removes what the send may have left
-# (send_failed). Every libmtp call in this script goes through here, with one of
+# (send_failed), and a crash in that removal ends the run with exit 1 as well. Every libmtp call in this script goes through here, with one of
 # these limits:
 STOPPED=142
 LIMIT_DETECT=15    # mtp-detect, which answers in about 0.2 s
@@ -273,7 +273,7 @@ resolve_wait() {
   case $1 in
     ''|0|no|false|off) WAIT_SECONDS=0 ;;
     1|yes|true|on)     WAIT_SECONDS=$WAIT_DEFAULT ;;
-    *[!0-9]*)          die "WAIT=$1 is neither a number of seconds nor a yes/no." \
+    *[!0-9]*)          die_value "WAIT=$1 is neither a number of seconds nor a yes/no." \
                            "  make sideload WAIT=1      look for up to ${WAIT_DEFAULT}s" \
                            "  make sideload WAIT=<n>    look for up to <n> seconds" ;;
     *)                 decimal "$1"; WAIT_SECONDS=$DECIMAL ;;
@@ -463,25 +463,26 @@ cmd_detect() {
 # little (mtp-delfile exits 1 for an object already gone, as an alias of one deleted
 # a moment before is): the caller re-reads the folder to see what is left. A crash
 # is the exception, reported as one (crash_report): the deletes stop there, and
-# DELETE_CRASHED holds its status, for the caller to end the run with exit 1.
-DELETE_CRASHED=
+# CRASHED is set, for the caller to end the run with exit 1.
+CRASHED=
 
 delete_ids() {
-  DELETE_CRASHED=
   for id in "$@"; do
     status=0
     raw=$(bounded $LIMIT_LIST mtp-delfile -n "$id" 2>&1) || status=$?
     if [ "$status" -ge 128 ] && [ "$status" -ne $STOPPED ]; then
       crash_report mtp-delfile "$status" "$raw"
-      DELETE_CRASHED=$status
+      CRASHED=$status
       return 0
     fi
   done
 }
 
 # The ids of the copies of $base in the Apps folder, $apps, read afresh off the watch.
-# In a command substitution, so that a listing that fails returns here, with its
-# message, rather than ending the run before the caller can say what is left.
+# Run in a command substitution, so that a listing that fails returns to the caller,
+# with its message, rather than ending the run before the caller can say what is
+# left. Its status is then load_listing's: 1 only for a crash (crashed), 2 for a
+# listing that was stopped, failed or found no watch.
 copies_left() {
   load_listing
   ids_in_folder "$apps" "$base"
@@ -491,26 +492,31 @@ copies_left() {
 # send that was stopped or crashed can have created the object without printing its
 # id, so the folder is re-read too, and every object named like the .prg in it is
 # deleted, as before the send. Succeeds when a final re-read finds no copy left.
+#
+# A listing that crashed sets CRASHED, as a delete that crashed does: inside the
+# command substitution its exit 1 would otherwise come back as a plain failure, and
+# the run be retried against a libmtp that crashes.
 partial_removed() {
   if [ -n "$1" ]; then
     delete_ids "$1"
-    [ -z "$DELETE_CRASHED" ] || return 1
+    [ -z "$CRASHED" ] || return 1
   fi
-  left=$(copies_left) || return 1
+  left=$(copies_left) || { [ $? -ne 1 ] || CRASHED=1; return 1; }
   [ -n "$left" ] || return 0
   # shellcheck disable=SC2086 # object ids, digits only, one per word
   delete_ids $left
-  [ -z "$DELETE_CRASHED" ] || return 1
-  left=$(copies_left) || return 1
+  [ -z "$CRASHED" ] || return 1
+  left=$(copies_left) || { [ $? -ne 1 ] || CRASHED=1; return 1; }
   [ -z "$left" ]
 }
 
 # End the run for a send that failed: say why ($2...), remove what it may have left,
-# say whether that worked, and exit with $1 -- or with 1 if a delete crashed. The old
-# copy was deleted before the send, so the watch is left with no copy of the .prg,
-# never with part of one; a half-written .prg would fail on the watch rather than at
-# install time. A copy that could not be removed is left to the next run, whose
-# pre-send deletion removes it, and said so.
+# say whether that worked, and exit with $1 -- or with 1 if a libmtp call crashed on
+# the way. The old copy was deleted before the send, so once the removal is
+# confirmed the watch has no copy of the .prg rather than part of one; a half-written
+# .prg would fail on the watch rather than at install time. When the removal cannot
+# be confirmed -- a delete or a listing stopped or crashed -- the run says a partial
+# copy may be left, which the next run's pre-send deletion removes.
 send_failed() {
   code=$1; shift
   [ $# -eq 0 ] || say "$@"
@@ -520,7 +526,7 @@ send_failed() {
     say "A partial copy of $base may be left in $APPS on the watch. The next" \
         "make sideload removes it before sending; or delete it with an MTP client."
   fi
-  [ -z "$DELETE_CRASHED" ] || exit 1
+  [ -z "$CRASHED" ] || exit 1
   exit "$code"
 }
 
@@ -563,7 +569,7 @@ cmd_install() {
   if [ -n "$old" ]; then
     # shellcheck disable=SC2086 # object ids, digits only, one per word
     delete_ids $old
-    [ -z "$DELETE_CRASHED" ] || die "Nothing was sent: the copy of $base already on the watch may still be there."
+    [ -z "$CRASHED" ] || die "Nothing was sent: the copy of $base already on the watch may still be there."
     load_listing
     still=$(ids_in_folder "$apps" "$base")
     [ -z "$still" ] || die_again \
@@ -611,8 +617,16 @@ cmd_install() {
   # Verify rather than trust: read the size back off the watch and compare. A
   # short file means the transfer stopped partway, and a half-written .prg fails
   # on the watch rather than at install time, so it is removed instead of left.
-  load_listing
-  landed=$(printf '%s\n' "$LISTING" | awk -v want="$newid" '
+  # The listing runs in a command substitution, as copies_left does, so that one
+  # that fails goes through send_failed too: exit 1 if it crashed, else 3.
+  status=0
+  listing=$(load_listing && printf '%s\n' "$LISTING") || status=$?
+  if [ "$status" -eq 1 ]; then
+    send_failed 1 "The size of $base on the watch could not be read back: the listing crashed."
+  elif [ "$status" -ne 0 ]; then
+    send_failed 3 "The size of $base on the watch could not be read back: the listing failed."
+  fi
+  landed=$(printf '%s\n' "$listing" | awk -v want="$newid" '
     /^File ID:/                                     { found = $3 }
     found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
   if [ "$landed" != "$size" ]; then
