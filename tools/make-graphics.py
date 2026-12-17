@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate an edition's generated store images from the current build.
 
-Lite's, in resources/graphics/, used to be made by hand: run the simulator, capture
+Lite's, in store/lite/graphics/, used to be made by hand: run the simulator, capture
 screenshots, resize and composite them, upload the result. #80 is what that cost --
 #54 dropped `0-9` from the rain charset and all seven of them went on showing numerals
 for months, because a capture is derived from the app but is not generated output, so
@@ -44,7 +44,7 @@ the low-power branch unconditionally, selected by layering graphics.jungle over
 monkey.jungle. Only the trigger is forced; see source/View.mc.
 
 Premium has a store listing of its own, and so a set of its own (#188), written to
-premium/graphics/ beside its store cover and never over Lite's:
+store/premium/graphics/ beside its store cover and never over Lite's:
 
   MatrixTimePremium1.png .. 3.png  the three built-in presets, Green, Red and Blue
   MatrixTimePremium4.png           white-to-green rain under a hollow white time
@@ -88,7 +88,7 @@ from itertools import takewhile
 from typing import Dict, NamedTuple
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GRAPHICS = os.path.join(PROJECT, "resources", "graphics")
+GRAPHICS = os.path.join(PROJECT, "store", "lite", "graphics")
 
 # Where the full-size watch renders are kept for `make hero`, per edition. Gitignored,
 # like make preview's output: they are inputs to a manual step, not artwork.
@@ -152,7 +152,7 @@ MAX_OVERLAP = 20
 # Premium's set (#188), beside its store cover. No capture and no draft banner: Lite's
 # raw capture is a reference nothing in the listing uses, and the README banner is cut
 # from the published hero by make hero, not from the draft.
-PREMIUM_GRAPHICS = os.path.join(PROJECT, "premium", "graphics")
+PREMIUM_GRAPHICS = os.path.join(PROJECT, "store", "premium", "graphics")
 PREMIUM_GALLERY_NAME = "MatrixTimePremium{index}.png"
 PREMIUM_HERO_NAME = "MatrixTimePremiumHero-draft.png"
 
@@ -515,7 +515,7 @@ def capture_looks(looks, shots_error, arguments, work):
 
 
 def make_lite(arguments, work):
-    """Captures Lite and writes resources/graphics, but for the published hero and banner."""
+    """Captures Lite and writes store/lite/graphics, but for the published hero and banner."""
     generator_class, take_shots, shots_error = load_generator("lite")
 
     # Two runs, because they are two builds. Each one compiles the face, starts a
@@ -542,7 +542,7 @@ def make_lite(arguments, work):
     shots = woken + always_on
 
     if not arguments.silent:
-        print("Writing resources/graphics:")
+        print("Writing store/lite/graphics:")
     write_capture(woken, arguments.silent)
     write_gallery(shots, arguments.background, arguments.silent)
     write_hero(generator_class, shots, arguments.background, arguments.silent)
@@ -550,7 +550,8 @@ def make_lite(arguments, work):
 
 
 def make_premium(arguments, work):
-    """Captures Premium and writes premium/graphics, but for the published hero and cover."""
+    """Captures Premium and writes store/premium/graphics, but for the published hero
+    and cover."""
     generator_class, _, shots_error = load_generator("premium")
     # The gallery and the README's feature images in one run, in one container.
     features = [look for _, look in PREMIUM_FEATURES]
@@ -558,7 +559,7 @@ def make_premium(arguments, work):
     shots = frames[: len(PREMIUM_LOOKS)]
 
     if not arguments.silent:
-        print("Writing premium/graphics:")
+        print("Writing store/premium/graphics:")
     write_gallery(
         shots,
         arguments.background,
@@ -590,8 +591,9 @@ def make_premium(arguments, work):
 def main():
     parser = argparse.ArgumentParser(
         description="Regenerate an edition's generated store images from the "
-        "simulator: Lite's in resources/graphics, Premium's in premium/graphics. The "
-        "composed heroes, their banners and the covers are left alone."
+        "simulator: Lite's in store/lite/graphics, Premium's in "
+        "store/premium/graphics. The composed heroes, their banners and the covers "
+        "are left alone."
     )
     parser.add_argument(
         "-e",

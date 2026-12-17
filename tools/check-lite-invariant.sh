@@ -26,7 +26,7 @@ set -eu
 
 # Every file the build reads that exists for Premium alone. Delete any of these and Lite
 # must build exactly as before. A new one outside premium/ belongs on this list; a file no
-# build reads, such as the store texts in store/premium/, does not.
+# build reads, such as the store texts and images in store/premium/, does not.
 PREMIUM_ONLY=(premium premium.jungle manifest-premium.xml)
 
 cd "$(dirname "$0")/.."

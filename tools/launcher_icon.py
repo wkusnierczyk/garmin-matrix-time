@@ -57,7 +57,7 @@ SEED = 20260917
 # the same glyphs -- drawn at the cover's size rather than scaled up from 70 (#189,
 # #219). 500 x 500 is the size the store's dashboard asks for, and the store allows
 # 300 KB. premium/tools/launcher_icon.py draws Premium's from this one, with its star.
-COVER = 'resources/graphics/MatrixTimeCover.png'
+COVER = 'store/lite/graphics/MatrixTimeCover.png'
 COVER_SIZE = 500
 COVER_COLUMNS = 7
 COVER_LIMIT = 300 * 1000
