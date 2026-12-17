@@ -179,17 +179,28 @@ EXPORT_STAGE = $(EXPORT_DIR)/.stage/$(APP)
 ## The products check-lite compares Lite on
 DEVICES ?= $(DEVICE)
 
-# How long "make sideload" keeps looking for a watch before giving up. Empty --
-# the default -- is no looking at all: the first probe decides, which is the right
-# behaviour for a watch that is already plugged in. WAIT=1 turns the wait on with
-# the script's own budget, WAIT=<n> bounds it at n seconds; tools/sideload.sh
-# carries both. EVERY is the gap between one look and the next: a look is a single
-# mtp-detect that answers in well under a second, but it opens a USB session to do
-# it, so the loop is deliberately unhurried rather than tight.
-## How long sideload waits for a watch: 1 for 300 s, or a number of seconds
-WAIT ?=
+# "make sideload" does not give up on a watch that is slow to show up (#254). A watch
+# just plugged in or restarted can take tens of seconds to offer MTP: it is first
+# absent from the USB bus, then present as Garmin 091e:0003 rather than its MTP id,
+# and the first MTP access once it answers can still fail.
+#
+# WAIT is how long it looks for a watch before giving up, 300 s by default; WAIT=0
+# (or empty, or no) does not look at all, and the first probe decides. WAIT=1 is
+# "yes" rather than one second, the script's own 300 s; tools/sideload.sh carries the
+# spelling. EVERY is the gap between one look and the next: a look is a single
+# mtp-detect, which answers in well under a second, and 5 s finds the watch soon after
+# it appears. TRIES is how many times detection, and then installation, are attempted
+# while they fail in a way another attempt may not (no watch answered, or a read or
+# transfer that failed); BACKOFF is the gap before the second attempt, doubled after
+# each failure: 5, 10, 20, 40 and 80 s by default. A build that fails is not retried.
+## Seconds sideload looks for a watch before giving up; 0 does not look
+WAIT ?= 300
 ## Seconds between sideload's looks for a watch
-EVERY ?= 60
+EVERY ?= 5
+## Attempts at detecting the watch, and then at installing
+TRIES ?= 6
+## Seconds sideload waits before its second attempt, doubled after each failure
+BACKOFF ?= 5
 
 # TCP port the Connect IQ simulator listens on. Probing the port reports that the
 # simulator is accepting connections, which is what monkeydo needs -- the app being
@@ -359,28 +370,37 @@ test: sim
 # those errors print, to re-run with DEVICE set, could not be followed: detection
 # runs first and would fail again the same way.
 #
-# The wait is a separate call ahead of all that, and unconditional: with WAIT
-# unset the script returns without looking at anything or printing anything, so
-# the ordinary run is the one it always was. Keeping the whole spelling of WAIT --
-# what counts as "yes", what the default budget is -- in one place there beats
-# splitting it between a make conditional and a shell case.
+# The wait is a separate call ahead of all that, and unconditional: with WAIT=0
+# the script returns without looking at anything or printing anything. Keeping the
+# whole spelling of WAIT -- what counts as "yes", what the default budget is -- in
+# one place there beats splitting it between a make conditional and a shell case.
+#
+# Detection and installation each go through "tools/sideload.sh retry", which runs
+# them again, with the backoff, while they fail in a way another attempt may not:
+# no watch answered (exit 2), or the watch answered and then a read or a transfer
+# failed (exit 3). Exit 1 is not retried: it would fail the same way again. After
+# the retries, 2 is fatal and 3 counts as 1, so an explicit DEVICE stands in for a
+# watch that answers but cannot be identified, as before. Any other status -- 4, a
+# TRIES or BACKOFF that is not a number -- is fatal, and the two are checked before
+# the wait, so a mistyped one is refused at once. The build sits between the two
+# and is not retried: a compiler error does not go away on a second try.
 #
 # build is reached through a sub-make (SUBMAKE, see above) rather than named as a
 # prerequisite: the
 # device has to be known before the binary is compiled, and a prerequisite would
 # have built for the default DEVICE before the watch was ever consulted. The
 # binary is still always current, which is what that ordering is for.
-## Build for the plugged-in watch and install it [DEVICE EDITION RELEASE WAIT EVERY CIQ_HOME]
+## Build for the plugged-in watch and install it [DEVICE EDITION RELEASE WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
-	@tools/sideload.sh wait "$(WAIT)" "$(EVERY)" || exit 1
-	@watch=$$(CIQ_HOME="$(CIQ_HOME)" tools/sideload.sh detect) && rc=0 || rc=$$?; \
-	if [ $$rc -eq 2 ]; then \
-	  exit 1; \
-	elif [ $$rc -ne 0 ]; then \
+	@tools/sideload.sh retry "$(TRIES)" "$(BACKOFF)" && tools/sideload.sh wait "$(WAIT)" "$(EVERY)" || exit 1
+	@watch=$$(CIQ_HOME="$(CIQ_HOME)" tools/sideload.sh retry "$(TRIES)" "$(BACKOFF)" detect) && rc=0 || rc=$$?; \
+	if [ $$rc -eq 1 ] || [ $$rc -eq 3 ]; then \
 	  test "$(origin DEVICE)" != "file" || exit 1; \
 	  watch=$(DEVICE); \
 	  echo "Building for DEVICE=$$watch as asked; the watch could not confirm it."; \
+	elif [ $$rc -ne 0 ]; then \
+	  exit 1; \
 	else \
 	  if [ "$(origin DEVICE)" != "file" ] && [ "$$watch" != "$(DEVICE)" ]; then \
 	    echo "DEVICE=$(DEVICE) was asked for, but the watch is a $$watch."; \
@@ -396,7 +416,7 @@ sideload:
 	  echo "Matrix Time is AMOLED-only; see \"Features\" in README.md."; \
 	  exit 1; }; \
 	$(SUBMAKE) --no-print-directory build DEVICE=$$watch && \
-	tools/sideload.sh install $(OUTPUT)
+	tools/sideload.sh retry "$(TRIES)" "$(BACKOFF)" install $(OUTPUT)
 
 # The store bundle. "export" is also a GNU make directive, but only when what
 # follows on the line is a variable name or an assignment; with a colon it is an

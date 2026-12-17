@@ -987,11 +987,12 @@ make export
 make export EDITION=premium VERSION=beta
 
 
-# build for the connected watch and install the binary on it
+# build for the connected watch and install the binary on it, waiting up to five
+# minutes for the watch to appear and retrying what fails
 make sideload
 
-# ... and wait up to five minutes for a watch to be plugged in first
-make sideload WAIT=300
+# ... and look for the watch only once, when it is on its cable already
+make sideload WAIT=0
 
 # regenerate both editions' launcher icons and their jungle mappings, and both store
 # covers
@@ -1422,25 +1423,45 @@ lean on exit statuses -- `mtp-sendfile` exits 0 whether it transferred the file 
 entirely -- so the script reads the tools' output instead, and the comments in it say where each of
 those quirks was measured.
 
-`make sideload` expects the watch to be plugged in already and stops on the first look if it is not,
-which is what you want when it is sitting on the desk on its cable. When you would rather start the
-command and then go and find the watch, ask it to wait:
+`make sideload` does not give up on a watch that is slow to show up. A watch just plugged in or
+restarted can take tens of seconds to offer MTP, while already showing its USB screen: at first it is
+not on the USB bus at all, then it is there under a Garmin id that libmtp cannot open, and the first
+read once it answers can still fail. One probe against a watch in that state hung for nearly five
+minutes. So the target waits for the watch, retries what fails, and puts a time limit on every libmtp
+call (#254):
+
+* **It waits** up to five minutes for a watch to appear, looking every 5 seconds. Each look, and the
+  time spent so far, is reported, so a run left in a terminal says what it is doing, and the run
+  carries on as soon as a watch is on the bus. The look is `mtp-detect`, which answers in about
+  0.2 s, rather than the four-second file listing the detection proper uses.
+* **It retries** the detection, and then the installation, up to six times each when no watch
+  answered or when a read or a transfer failed: 5 seconds before the second attempt, and twice as
+  long before each one after, 5, 10, 20, 40 and 80 s. A retried installation first deletes whatever
+  copy the failed one left. What would only fail the same way again -- a watch this face does not
+  support, a device definition that is not downloaded -- is reported at once, and a build that fails
+  is not retried.
+* **Every libmtp call has a time limit**: 15 s for a look, 60 s for a listing, a read or a delete,
+  300 s for the transfer. A look that runs out counts as no watch yet, and any other call that runs
+  out as a failed attempt. macOS has no `timeout`, so the limit is set with `perl`, which macOS and
+  Linux both ship.
+
+Each of these is a variable:
 
 ```bash
-make sideload WAIT=1        # look for a watch for up to five minutes
-make sideload WAIT=300      # the same thing, said in seconds
-make sideload WAIT=60       # give up after a minute
+make sideload                   # wait up to five minutes, look every 5 s, six attempts each
+make sideload WAIT=0            # the watch is on its cable already: look once
+make sideload WAIT=60 EVERY=10  # give up after a minute, looking every 10 seconds
+make sideload TRIES=1           # one attempt at the detection, one at the installation
+make sideload BACKOFF=2         # 2, 4, 8, 16 and 32 s between the attempts
 ```
 
-`WAIT=1` means "yes, wait" rather than "wait one second", since a one-second wait is no different
-from not waiting at all. The wait is always bounded -- there is no spelling of it that polls for
-ever -- and each look, plus the time spent so far, is reported, so a run left in a terminal says what
-it is doing. Once a watch answers, the run carries straight on into the detection and the transfer.
+`WAIT=1` means "yes, wait", for five minutes, rather than "wait one second", since a one-second wait
+is no different from not waiting at all; `WAIT=0`, `no` or an empty `WAIT` does not wait. The wait is
+always bounded -- there is no spelling of it that polls for ever.
 
-The looking is deliberately unhurried, once a minute, because each probe opens a USB session; override
-that with `make sideload WAIT=300 EVERY=10` if you want it checked more often. The probe itself
-is `mtp-detect`, which answers in about 0.2 s, rather than the four-second file listing the detection
-proper uses.
+The SDK's device definitions, which the detection matches the part number against, are read from
+`CIQ_HOME`, the SDK manager's directory. Its default is the macOS path; on Linux, pass the directory
+that holds `Devices/` as `CIQ_HOME`, as well as `SDK_BIN`.
 
 For the manual route, or for sideloading from another platform, see
 [developer.garmin.com/connect-iq/connect-iq-basics/your-first-app](https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/).

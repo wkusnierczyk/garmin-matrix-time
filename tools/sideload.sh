@@ -7,13 +7,25 @@
 # "Garmin EPIX Pro ... Device recognized as MTP". So the transfer goes through
 # libmtp rather than cp.
 #
-# Three subcommands. The first two are split apart because the target has to know
+# Four subcommands. The first two are split apart because the target has to know
 # which device to build for before it builds:
 #
 #   detect            print the Connect IQ device id of the attached watch
 #   install <prg>     replace <prg> in GARMIN/Apps, then verify what landed
 #   wait <spec> [n]   block until a watch is connected, at most <spec> seconds,
-#                     looking every n seconds (default 60)
+#                     looking every n seconds (default 5)
+#   retry <tries> <backoff> [detect | install <prg>]
+#                     run detect or install up to <tries> times, as long as it fails
+#                     in a way another attempt may not (exit 2 or 3, below), <backoff>
+#                     seconds before the second attempt, doubling after each failure;
+#                     with neither, only check the two values
+#
+# A watch just plugged in or restarted can take tens of seconds to offer MTP (epix
+# Pro (Gen 2), 2026-11-11, #254): at first it is not on the USB bus at all, then it is
+# there as Garmin 091e:0003 rather than its MTP id 091e:50d9 and libmtp cannot open it,
+# and the first MTP access once it can may still fail ("Could not read
+# GarminDevice.xml"). Hence the wait, the retries, and a time limit on every libmtp
+# call (bounded, below).
 #
 # libmtp's exit statuses carry almost nothing here, so every check below reads
 # the output instead: mtp-sendfile exits 0 whether it transferred the file or
@@ -26,27 +38,42 @@ set -eu
 # not the "APPS" of the mass-storage layout.
 APPS=/GARMIN/Apps
 
+# mtp-folders separates an id from its name with a tab.
+TAB=$(printf '\t')
+
 # The SDK's per-device definitions, used to turn the watch's part number into a
 # Connect IQ device id. Same default as the Makefile's CIQ_HOME, which passes its
 # own value in.
 CIQ_HOME=${CIQ_HOME:-$HOME/Library/Application Support/Garmin/ConnectIQ}
 
-# Exit 1 for "this went wrong", exit 2 for "no watch answered". The caller needs
-# to tell those apart: an explicit DEVICE is a usable answer to a watch that
-# cannot be identified, and no answer at all to a watch that is not there.
-die() {
+# The exit statuses, which the caller tells apart:
+#
+#   1  this went wrong, and would again: not retried. An explicit DEVICE is a usable
+#      answer to a watch that answers but cannot be identified.
+#   2  no watch answered, which includes a listing that failed or did not finish:
+#      retried, then fatal whatever DEVICE says, since there is nothing to install to.
+#   3  the watch answered, then a read or a transfer failed or was stopped: retried,
+#      since a watch that has only just started to offer MTP can fail its first access
+#      and answer the next; then treated as 1.
+#   4  a value make passed in is not usable (TRIES, BACKOFF): fatal.
+#
+# Without the split between 1 and 3, every failure would be retried, and a run that
+# can only fail the same way -- a watch whose device definition is not downloaded --
+# would spend minutes of backoff before saying so.
+say() {
   for line in "$@"; do printf '%s\n' "$line"; done >&2
-  exit 1
 }
 
-die_no_watch() {
-  for line in "$@"; do printf '%s\n' "$line"; done >&2
-  exit 2
-}
+die()          { say "$@"; exit 1; }
+die_no_watch() { say "$@"; exit 2; }
+die_again()    { say "$@"; exit 3; }
+die_value()    { say "$@"; exit 4; }
 
 # The tool to look for is an argument because the subcommands do not all use the
 # same one: the wait loop polls with mtp-detect. They ship in the same package, so
 # whichever is asked about answers for libmtp as a whole.
+#
+# perl is asked about here too, since every libmtp call goes through it (bounded).
 require_libmtp() {
   tool=${1:-mtp-files}
   command -v "$tool" >/dev/null 2>&1 || die \
@@ -54,6 +81,21 @@ require_libmtp() {
     "The watch is an MTP device and macOS does not mount it as a volume, so the" \
     "transfer needs a CLI MTP client:" \
     "  brew install libmtp"
+  command -v perl >/dev/null 2>&1 || die \
+    "perl not found: it puts a time limit on every libmtp call, which can otherwise" \
+    "hang for minutes against a watch that is still starting its MTP."
+}
+
+# Run a command, killed after $1 seconds. A libmtp call can hang for minutes against a
+# watch that is on the bus but not yet offering MTP: one mtp-detect against the 0003
+# state above hung for about 290 s and used up a whole 300 s wait. macOS has no
+# timeout(1), so perl's alarm does it, which survives the exec. A killed call exits
+# 128 + 14 (SIGALRM), 142 in sh and bash, and may have printed part of its output, so
+# its caller checks the status as well as the output. Every libmtp call in this script
+# goes through here.
+bounded() {
+  secs=$1; shift
+  perl -e 'alarm shift; exec @ARGV or exit 127' "$secs" "$@"
 }
 
 # Every libmtp tool prefixes its real output with one of these per folder on the
@@ -68,11 +110,22 @@ quiet() {
 # left the caller to carry on and report a second, wrong reason for the failure.
 #
 # mtp-files exits 0 with or without a device, so the listing itself is the signal:
-# a watch that answers always has files on it.
+# a watch that answers always has files on it. Its status still counts the other way:
+# a listing that failed, or was stopped on the time limit, may have printed some
+# records before it stopped, and a partial listing must not pass for the watch's
+# files, since the install deletes and verifies by what it lists.
 LISTING=
 
 load_listing() {
-  LISTING=$(mtp-files 2>&1 | quiet)
+  # The status is taken before the filter: at the end of a pipe it would be the filter's.
+  status=0
+  raw=$(bounded 60 mtp-files 2>&1) || status=$?
+  LISTING=$(printf '%s\n' "$raw" | quiet)
+  if [ "$status" -ge 128 ]; then
+    die_no_watch "The watch did not finish listing its files within 60 s (mtp-files was stopped)."
+  elif [ "$status" -ne 0 ]; then
+    die_no_watch "Listing the files on the watch failed (mtp-files exited $status)."
+  fi
   case $LISTING in
     *"File ID:"*) ;;
     *) die_no_watch "No watch found: libmtp lists no files on a device." \
@@ -84,8 +137,29 @@ load_listing() {
 # two spaces per level of nesting, so the path is rebuilt from the indent depth
 # rather than assumed. Needed because mtp-files reports a Parent ID but no folder
 # names, and scoping a delete to a folder is the whole point of having it.
-folder_id() {
-  mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" '
+#
+# The id is left in FOLDER, for the reason LISTING is: a listing that failed has to
+# end the run as "no watch answered", and inside a command substitution it would
+# only end the subshell, leaving the caller to report the folder as missing.
+# mtp-folders's status is taken as load_listing takes mtp-files's, and a listing with
+# no folder at all is no watch either: an answering watch always has GARMIN.
+FOLDER=
+
+load_folder() {
+  status=0
+  raw=$(bounded 60 mtp-folders 2>&1) || status=$?
+  if [ "$status" -ge 128 ]; then
+    die_no_watch "The watch did not finish listing its folders within 60 s (mtp-folders was stopped)."
+  elif [ "$status" -ne 0 ]; then
+    die_no_watch "Listing the folders on the watch failed (mtp-folders exited $status)."
+  fi
+  folders=$(printf '%s\n' "$raw" | quiet)
+  case $folders in
+    *"$TAB"*) ;;
+    *) die_no_watch "No watch found: libmtp lists no folders on a device." \
+                    "Connect the watch by USB and try again." ;;
+  esac
+  FOLDER=$(printf '%s\n' "$folders" | awk -F'\t' -v want="$1" '
     NF < 2 { next }
     {
       name = $2
@@ -95,7 +169,7 @@ folder_id() {
       full = ""
       for (d = 0; d <= depth; d += 2) full = full "/" path[d]
       if (full == want) { print $1; exit }
-    }'
+    }')
 }
 
 # Object ids of the files named $2 directly inside folder id $1, newest last.
@@ -165,11 +239,18 @@ resolve_wait() {
 # That one phrase is the whole test, and anything else counts as a watch. A
 # libmtp that fails some other way therefore ends the wait immediately and is
 # reported by the detection that follows, rather than being polled at, silently,
-# for the whole budget.
+# for the whole budget. A watch in the 0003 state can end the wait this way, and the
+# detection that follows then finds no watch and is retried (retry, below).
+#
+# A probe stopped on its time limit is "not yet", whatever it printed first: that is
+# the 0003 state, and the next look may find the watch ready.
 watch_present() {
-  case $(mtp-detect 2>&1) in
-    *"No raw devices found."*) return 1 ;;
-    *)                         return 0 ;;
+  status=0
+  out=$(bounded 15 mtp-detect 2>&1) || status=$?
+  [ "$status" -lt 128 ] || return 1
+  case $out in
+    ''|*"No raw devices found."*) return 1 ;;
+    *)                            return 0 ;;
   esac
 }
 
@@ -183,7 +264,7 @@ cmd_wait() {
   # Trimmed the same way, and only then tested for zero: "00" is not the string
   # "0", so a literal test lets it through, and "sleep 00" turns the loop below
   # into a busy one that probes the USB bus thousands of times a minute.
-  given=${2:-60}
+  given=${2:-5}
   case $given in
     *[!0-9]*) every=0 ;;
     *)        decimal "$given"; every=$DECIMAL ;;
@@ -242,10 +323,19 @@ cmd_detect() {
     "Name the device yourself and the detection is skipped:" \
     "  make sideload DEVICE=<device>"
 
-  tmp=$(mktemp -t sideload) || die "Could not create a temporary file."
+  # A full template with the X's last: "mktemp -t sideload" works on macOS only, where
+  # -t takes a prefix; GNU mktemp wants at least three X's ending the template.
+  tmpdir=${TMPDIR:-/tmp}
+  tmp=$(mktemp "${tmpdir%/}/sideload.XXXXXX") || die "Could not create a temporary file."
   trap 'rm -f "$tmp"' EXIT
-  mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || true
-  [ -s "$tmp" ] || die "Could not read GarminDevice.xml off the watch."
+  # The first read right after the watch starts offering MTP can fail, and the next
+  # succeed, so a failed read is worth another attempt (exit 3). Its exit status is
+  # not trusted for anything else; what was read is. A read stopped on its time limit
+  # may have left part of the file, so it is refused rather than parsed.
+  status=0
+  bounded 60 mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || status=$?
+  [ "$status" -lt 128 ] || die_again "Reading GarminDevice.xml off the watch did not finish within 60 s."
+  [ -s "$tmp" ] || die_again "Could not read GarminDevice.xml off the watch."
 
   # There is exactly one <Model> element, so the anchor is unambiguous. The plain
   # <PartNumber> is not: the file carries some 140 more of them, belonging to maps
@@ -256,6 +346,12 @@ cmd_detect() {
   # Part numbers are unique across the SDK's device definitions -- 151 of them
   # across the 89 devices installed when this was written, no collisions -- so a
   # plain match over compiler.json names the device without parsing the JSON.
+  [ -d "$CIQ_HOME/Devices" ] || die \
+    "No device definitions at $CIQ_HOME/Devices, so part number $part cannot be looked up." \
+    "Point CIQ_HOME at the SDK manager's directory, the one that holds Devices/:" \
+    "  make sideload CIQ_HOME=/path/to/ConnectIQ" \
+    "Or name the device yourself, which skips the detection:" \
+    "  make sideload DEVICE=<device>"
   matches=$(grep -l -F "$part" "$CIQ_HOME"/Devices/*/compiler.json 2>/dev/null || true)
   count=$(printf '%s' "$matches" | grep -c . || true)
   case $count in
@@ -287,7 +383,8 @@ cmd_install() {
   # Everything below is scoped to this one folder. Resolving it first also turns a
   # watch with no Apps folder into a refusal here, before anything is deleted or
   # sent, rather than into the silent skip mtp-sendfile would answer with.
-  apps=$(folder_id "$APPS")
+  load_folder "$APPS"
+  apps=$FOLDER
   [ -n "$apps" ] || die \
     "$APPS does not exist on the watch, so there is nowhere to install to." \
     "Connect a watch that runs Connect IQ apps."
@@ -308,11 +405,11 @@ cmd_install() {
   old=$(ids_in_folder "$apps" "$base")
   if [ -n "$old" ]; then
     printf '%s\n' "$old" | while read -r id; do
-      mtp-delfile -n "$id" >/dev/null 2>&1 || true
+      bounded 60 mtp-delfile -n "$id" >/dev/null 2>&1 || true
     done
     load_listing
     still=$(ids_in_folder "$apps" "$base")
-    [ -z "$still" ] || die \
+    [ -z "$still" ] || die_again \
       "Could not remove the copy of $base already on the watch." \
       "Sending now would leave two files of that name. Disconnect the watch," \
       "reconnect it and try again."
@@ -323,11 +420,17 @@ cmd_install() {
   # a file that is not on the watch yet. Naming the folder works instead, and the
   # name on the watch is then the local basename. That refusal exits 0 like every
   # other outcome, so the new object id is what says the transfer happened.
-  out=$(mtp-sendfile "$prg" "$APPS" 2>&1 | quiet)
+  #
+  # Bounded too, generously: a .prg is a few hundred kilobytes and goes over in
+  # seconds. A transfer that was stopped prints no new id, and is reported as failed.
+  # A failed transfer is retried (exit 3), and is safe to retry: should it have left
+  # a partial copy behind, the next attempt finds it in the folder and deletes it
+  # before sending, as it does an old copy.
+  out=$(bounded 300 mtp-sendfile "$prg" "$APPS" 2>&1 | quiet)
   newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ -z "$newid" ]; then
     printf '%s\n' "$out" >&2
-    die "Transfer failed: $base is not on the watch."
+    die_again "Transfer failed: $base is not on the watch."
   fi
 
   # Verify rather than trust: read the size back off the watch and compare. A
@@ -338,12 +441,63 @@ cmd_install() {
     /^File ID:/                                     { found = $3 }
     found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
   if [ "$landed" != "$size" ]; then
-    mtp-delfile -n "$newid" >/dev/null 2>&1 || true
-    die "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
+    bounded 60 mtp-delfile -n "$newid" >/dev/null 2>&1 || true
+    die_again "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
         "The partial copy has been removed. Reconnect the watch and try again."
   fi
 
   echo "Installed $base ($size bytes) to $APPS."
+}
+
+# Run detect or install again while it fails in a way another attempt may not: no
+# watch answered (2), or the watch answered and then a read or a transfer failed (3).
+# Anything else ends the run at once with the attempt's own status, success included,
+# so the caller reads the same statuses as from a single attempt. The gaps double from
+# <backoff>: 5, 10, 20, 40 and 80 s between six attempts by default, which outlasts a
+# watch that takes a minute or two to settle without stretching a real failure out
+# much further. Each attempt is a fresh run of this script, so a failure that ends it
+# with exit cannot end the loop as well.
+#
+# TRIES and BACKOFF are screened and trimmed as WAIT and EVERY are, and refused with
+# their own status (4): a usage error must not read as a watch that cannot be
+# identified, which an explicit DEVICE would then stand in for. Called with neither
+# detect nor install, it checks them and does nothing else, so make sideload can
+# refuse a mistyped value before it waits minutes for a watch rather than after.
+cmd_retry() {
+  given_tries=$1; given_backoff=$2; shift 2
+  case $given_tries in
+    *[!0-9]*|'') tries=0 ;;
+    *)           decimal "$given_tries"; tries=$DECIMAL ;;
+  esac
+  [ "$tries" -gt 0 ] || die_value "TRIES must be a positive number of attempts, and TRIES=$given_tries is not."
+  case $given_backoff in
+    *[!0-9]*|'') die_value "BACKOFF must be a number of seconds, and BACKOFF=$given_backoff is not." ;;
+    *)           decimal "$given_backoff"; gap=$DECIMAL ;;
+  esac
+  case ${1:-} in
+    '')      [ $# -eq 0 ] || die_value "usage: $0 retry <tries> <backoff> [detect | install <prg>]"; return 0 ;;
+    detect)  [ $# -eq 1 ] || die_value "usage: $0 retry <tries> <backoff> detect"; what="Detecting the watch" ;;
+    install) [ $# -eq 2 ] || die_value "usage: $0 retry <tries> <backoff> install <prg>"; what="Installing" ;;
+    *)       die_value "usage: $0 retry <tries> <backoff> [detect | install <prg>]" ;;
+  esac
+
+  n=1
+  while :; do
+    status=0
+    "$0" "$@" || status=$?
+    case $status in
+      2|3) ;;
+      *)   exit "$status" ;;
+    esac
+    if [ "$n" -ge "$tries" ]; then
+      say "$what failed $tries times; giving up."
+      exit "$status"
+    fi
+    say "$what failed (attempt $n of $tries); trying again in ${gap}s."
+    sleep "$gap"
+    n=$((n + 1))
+    gap=$((gap * 2))
+  done
 }
 
 case ${1:-} in
@@ -351,5 +505,7 @@ case ${1:-} in
   install) [ $# -eq 2 ] || die "usage: $0 install <prg>"; cmd_install "$2" ;;
   wait)    [ $# -ge 2 ] && [ $# -le 3 ] || die "usage: $0 wait <spec> [interval]"
            cmd_wait "$2" "${3:-}" ;;
-  *)       die "usage: $0 detect | install <prg> | wait <spec> [interval]" ;;
+  retry)   [ $# -ge 3 ] || die_value "usage: $0 retry <tries> <backoff> [detect | install <prg>]"
+           shift; cmd_retry "$@" ;;
+  *)       die "usage: $0 detect | install <prg> | wait <spec> [interval] | retry <tries> <backoff> ..." ;;
 esac

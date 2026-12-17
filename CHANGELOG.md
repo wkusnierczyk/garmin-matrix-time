@@ -31,6 +31,13 @@ No user-visible effect on either watch face:
   at all. `make test` prints the suite's output as it is, backslashes included: a `\c` in it used to
   cut it short, the summary line with it, and fail a suite that passed. The stamp's message for a
   malformed `APP_COMMIT` shows it as given. (#255)
+* `make sideload` no longer gives up on a watch that is slow to offer MTP after it is plugged in or
+  restarted. It waits for the watch by default, up to 300 s, looking every 5 s (`WAIT`, `EVERY`);
+  retries the detection and the installation up to 6 times each when no watch answered or a read or
+  transfer failed, 5 s before the second attempt and doubling (`TRIES`, `BACKOFF`); and puts a time
+  limit on every libmtp call, so one hung probe no longer uses up the whole wait. A failed build, and
+  a failure that would only happen again, are not retried. The detection also works with GNU
+  `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device definitions. (#254)
 
 ## 1.1.2 -- 2026-10-11
 
