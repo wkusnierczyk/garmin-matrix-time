@@ -103,8 +103,8 @@ require_libmtp() {
 # printed and the signal: it is never retried, and never taken for a watch that is
 # slow to answer. That holds for mtp-delfile too, whose other statuses are ignored
 # (delete_ids). A crash after a send first removes what the send may have left
-# (send_failed), and a crash in that removal ends the run with exit 1 as well. Every libmtp call in this script goes through here, with one of
-# these limits:
+# (send_failed), and a crash in that removal ends the run with exit 1 as well.
+# Every libmtp call in this script goes through here, with one of these limits:
 STOPPED=142
 LIMIT_DETECT=15    # mtp-detect, which answers in about 0.2 s
 LIMIT_LIST=60      # mtp-files, mtp-folders (about 4 s), mtp-getfile, mtp-delfile
@@ -510,13 +510,15 @@ partial_removed() {
   [ -z "$left" ]
 }
 
-# End the run for a send that failed: say why ($2...), remove what it may have left,
+# End the run for a send that failed, or whose copy's size could not be read back
+# (that copy may be complete): say why ($2...), remove what the send may have left,
 # say whether that worked, and exit with $1 -- or with 1 if a libmtp call crashed on
-# the way. The old copy was deleted before the send, so once the removal is
-# confirmed the watch has no copy of the .prg rather than part of one; a half-written
-# .prg would fail on the watch rather than at install time. When the removal cannot
-# be confirmed -- a delete or a listing stopped or crashed -- the run says a partial
-# copy may be left, which the next run's pre-send deletion removes.
+# the way. The old copy was deleted before the send, so once the removal of what the
+# send left is confirmed, the watch has no copy of the .prg rather than part of one;
+# a half-written .prg would fail on the watch rather than at install time. When the
+# removal cannot be confirmed -- a delete or a listing stopped, failed or crashed,
+# or a listing that found no watch -- the run says a partial copy may be left, which
+# the next run's pre-send deletion removes.
 send_failed() {
   code=$1; shift
   [ $# -eq 0 ] || say "$@"

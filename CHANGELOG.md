@@ -45,10 +45,12 @@ No user-visible effect on either watch face:
   transfer failed, 5 s before the second attempt and doubling (`TRIES`, `BACKOFF`); and puts a time
   limit on every libmtp call, so one hung probe no longer uses up the whole wait. A failed build, and
   a failure that would only happen again, are not retried. When a transfer fails, is stopped or
-  crashes partway, what it left is removed, so the watch ends with the complete `.prg` or none; when
-  that removal cannot be confirmed, the run says a partial copy may be left, which the next
-  `make sideload` removes. A crash of any libmtp tool, a delete included, ends the run. The detection also works with GNU
-  `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device definitions. (#254, #265)
+  crashes partway, or its copy's size cannot be read back, what it left is removed, so the watch
+  ends with the complete `.prg` or none; when that removal cannot be confirmed (a delete or listing
+  stopped, failed or crashed), the run says a partial copy may be left, which the next
+  `make sideload` removes. A crash of any libmtp tool, a delete included, ends the run. The
+  detection also works with GNU `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device
+  definitions. (#254, #265)
 * The store images sit beside the store texts, in `store/<edition>/graphics/`: Lite's moved from
   `resources/graphics/`, the watch app's resource tree, where no build read them, and Premium's from
   `premium/graphics/`. `make graphics`, `make icons`, `make check-icons`, the Git LFS rules and the
