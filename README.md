@@ -1450,7 +1450,8 @@ For the manual route, or for sideloading from another platform, see
 
 
 Every push to `main`, every push to a `dev-<version>` release branch (`dev-*`) and every pull request
-runs [`.github/workflows/build.yml`](.github/workflows/build.yml), which does three things:
+runs [`.github/workflows/build.yml`](.github/workflows/build.yml), which does three things (a pull
+request from a fork, only the first; see the private image below):
 
 | Job | What it proves |
 | :-- | :------------- |
@@ -1473,8 +1474,8 @@ hear about it first.
 
 The export step is a different check rather than a larger one. `monkeyc -e` builds every product in
 the edition's manifest, `manifest.xml` or `manifest-premium.xml`, and fails if any single one of them lacks a device definition -- so it covers what
-one-product-per-family cannot, and the `.iq` that gets uploaded is proved on every CI run instead of on
-release day. It is the same `make export` a developer runs, with the same flags, so there is no second
+one-product-per-family cannot, and the `.iq` that gets uploaded is proved on every CI run that builds
+(all but a fork's pull request) instead of on release day. It is the same `make export` a developer runs, with the same flags, so there is no second
 spelling of the build in the workflow; the bundle's size is logged and then discarded, since publishing
 it is release automation's business rather than this job's.
 
@@ -1483,11 +1484,11 @@ which carries the SDK, the device definitions and the simulator: tag `9.3.1-2026
 Ubuntu 24.04 with the device definitions of 2026-12-16, 180 of them, among them every product both
 manifests name. The container is not a convenience: the SDK itself is a public download, but the
 device definitions `monkeyc` needs are fetched by the SDK manager from Garmin behind an account
-sign-in, one product at a time, and are not in the SDK archive. There is no headless fetch, so they
-have to arrive in the image. The image is ours rather than
-[`ghcr.io/matco/connectiq-tester`](https://github.com/matco/connectiq-tester), which CI used until
-1.2.0 (#257): it is built from the same recipe, with the device definitions taken from our own SDK
-manager installation, so that no third party redistributes Garmin's definitions on our behalf. The
+sign-in, one product at a time, and are not in the SDK archive. There is no fetch without a Garmin
+account's credentials, which CI does not hold, so they have to arrive in the image. The image is ours
+rather than [`ghcr.io/matco/connectiq-tester`](https://github.com/matco/connectiq-tester), which CI
+used until 1.2.0 (#257): it is built from a recipe derived from matco's, with the device definitions
+taken from our own SDK manager installation, so that no third party redistributes Garmin's definitions on our behalf. The
 image is pinned by digest rather than by tag -- a tag is mutable, and a retag would swap both the build
 environment and the code CI runs with no diff here to show it -- so an SDK bump is a deliberate,
 visible change with a green run behind it. The `Makefile`, by contrast, deliberately follows whatever
@@ -1496,10 +1497,13 @@ SDK the SDK manager has selected.
 The image is a private package. Each container job logs in to `ghcr.io` with the run's own
 `GITHUB_TOKEN`, which those jobs alone are given `packages: read` for, and the package grants this
 repository read access (its *Manage Actions access* setting); without the grant the pull is refused.
-A pull request from a fork cannot rely on either -- its run gets a read-only token, and the grant
-covers this repository, not its forks -- so for a fork's pull request the `build` and `unit tests`
-jobs are skipped and only the `consistency checks` run. The push that lands it builds and tests it in
-full.
+Whether a pull request from a fork can pull it is not confirmed: its run gets this repository's
+`GITHUB_TOKEN`, read-only, and no secrets. So for a fork's pull request the `build` and `unit tests`
+jobs are skipped and only the `consistency checks` run, which saves it a red run that would say nothing
+about the change; the push that lands it builds and tests it in full. That skip is not a security
+boundary: a `pull_request` run uses the pull request's own `build.yml`, so a fork can remove it. What
+keeps a fork's code from running here at all is GitHub's approval of workflow runs from forks, a
+setting of the repository.
 
 No workflow in this repository selects anything by a mutable name. The image is pinned by digest, and
 every action -- in `build.yml` and in [`release.yml`](#releases) alike -- by commit SHA, with the
@@ -1507,8 +1511,8 @@ release it was published as in a trailing comment. So is the `garmin-graphics-ge
 `build.yml` installs for `check-icons`, and the Pillow beside it by exact version. A retargeted tag, through upstream compromise or a
 maintainer's mistake, would change the code a workflow runs with no diff here to show it. In
 `build.yml`, which holds no secret and is read-only, that costs a wrong CI result -- a red run turned
-green. In `release.yml` it costs more: that workflow has the signing key on its filesystem and a
-`contents: write` token in its environment, and an action step can change `PATH` and the workspace for
+green. In `release.yml` it costs more: that workflow has the signing key on the `bundle` job's
+filesystem and a `contents: write` token in the `release` job's environment, and an action step can change `PATH` and the workspace for
 the steps after it, so "it only checks out the code" bounds nothing. Bump a pin deliberately, and in
 every workflow that uses it.
 
@@ -1562,7 +1566,7 @@ Every release carries a bundle for both editions, each at its own manifest's ver
 release holds everything (#223). `v1.1.0`, which gave Premium a new version and left Lite at 1.0.1,
 carries `MatrixTimePremium-1.1.0.iq` and `MatrixTime-1.0.1.iq`, the second built from 1.1.0's code at
 the version in Lite's manifest. Where neither Lite's code and resources nor the build environment (the
-SDK, pinned by the container image) has changed, its `.prg` files are byte-identical to those in the
+SDK and device definitions, pinned by the container image) has changed, its `.prg` files are byte-identical to those in the
 previous release's bundle, here `v1.0.3`'s `MatrixTime-1.0.1.iq`. Premium's `.prg` files carry the
 commit they were built from, for its [About](#about) entry (#181), and each closes with two 512-byte
 signatures by the developer key over all the bytes before them. So a carried-over Premium bundle's
@@ -1574,7 +1578,17 @@ tag, with the SDK and device definitions of the container image and the key the 
 `make export EDITION=premium APP_COMMIT=<the previous release's commit> EXPORT_DIR=<a scratch directory>`
 must give `.prg` files byte-identical to those in the previous release's Premium bundle (#248).
 `EXPORT_DIR` keeps the rebuilt bundle out of `export/`, whose bundles are the ones uploaded. `v1.1.1`
-passed the check against `v1.1.0`, 65 `.prg` of 65. The release notes end with a *Bundles* list that
+passed the check against `v1.1.0`, 65 `.prg` of 65.
+
+The check holds only between two tags that pin the same container image digest. Across an image change
+the compiler, and with it the compiled code, differs: a carried-over bundle is then rebuilt code under
+the old version's name, not the binary the store holds, and its `.prg` files compare equal to nothing
+in the previous release. `v1.2.0` is the first such release: CI and `release.yml` moved from
+`ghcr.io/matco/connectiq-tester` (SDK 9.2.0) to our own image (SDK 9.3.1, #257), and Lite's release
+`.prg` files differ between the two images for the same code and key. So for 1.2.0 the check is
+instead that the old builds still reproduce: `v1.1.2`'s `.prg` files, rebuilt from the `v1.1.2` tag in
+the image that tag pins, must be byte-identical to those in `v1.1.2`'s bundles. The 1.2.0 release
+notes record that its carried-over bundles were rebuilt under SDK 9.3.1. The release notes end with a *Bundles* list that
 says which bundles carry a new version at this tag and which carry their version over. Uploading a
 bundle to the store is the owner's, and outside the repository.
 

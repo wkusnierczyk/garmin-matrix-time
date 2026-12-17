@@ -42,9 +42,9 @@
 #
 # Every action here is pinned to a commit SHA, as in build.yml. A tag like v7 is
 # a mutable pointer, so retargeting it -- upstream compromise, or a maintainer's
-# mistake -- substitutes new code into a job that, in this workflow and not in
-# build.yml, has the signing key in its filesystem and a contents: write token
-# in its environment. An action step can also alter PATH and the workspace for
+# mistake -- substitutes new code into jobs that, in this workflow and not in
+# build.yml, have the signing key in their filesystem (the bundle job) or a
+# contents: write token in their environment (the release job). An action step can also alter PATH and the workspace for
 # the steps after it, so "it only checks out the code" is not a bound on what it
 # could reach. build.yml pins actions/checkout to the same SHA; bump the two
 # together.
@@ -60,8 +60,9 @@ on:
   push:
     tags: ['v*']
 
-# Read-only by default, so a step that has no business writing cannot. The one
-# job that creates the release widens it for itself, and nothing else.
+# Read-only by default, so a step that has no business writing cannot. The bundle
+# job adds packages: read, to pull the private tester image, and the one job that
+# creates the release widens it with contents: write for itself; nothing else does.
 permissions:
   contents: read
 
@@ -217,9 +218,9 @@ jobs:
     name: draft release
     needs: [version, bundle]
     runs-on: ubuntu-latest
-    # The only job that writes anything, and the only one that widens the
-    # workflow's read-only default. It never sees the signing key: it attaches a
-    # file the previous job signed.
+    # The only job that writes anything, and the only one given write access (the
+    # bundle job adds only packages: read). It never sees the signing key: it
+    # attaches a file the previous job signed.
     permissions:
       contents: write
     steps:

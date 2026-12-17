@@ -31,8 +31,9 @@ No user-visible effect on either watch face:
   manifests name), pinned by digest, instead of `ghcr.io/matco/connectiq-tester` v2.10.0 (SDK 9.2.0),
   so that no third party redistributes Garmin's device definitions for us. The image is private: its
   jobs pull it with the run's own token, and are skipped for a pull request from a fork. Both
-  editions build, export and pass their tests in it, with no warnings. The SDK changes the compiled
-  output, so a bundle carried over from 1.1.2 is no longer byte-identical to 1.1.2's. (#257)
+  editions build, export and pass their tests in it, with no warnings, in the simulator; a build by
+  SDK 9.3.1 is not yet verified on a watch. The SDK changes the compiled output, so a bundle carried
+  over from 1.1.2 is rebuilt code under 9.3.1, no longer byte-identical to 1.1.2's. (#257)
 
 ## 1.1.2 -- 2026-10-11
 

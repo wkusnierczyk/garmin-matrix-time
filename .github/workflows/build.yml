@@ -1,6 +1,7 @@
 # Stages 1 to 3 of #41: build, package and test verification. Every push to main,
 # every push to a dev-* release branch (#258) and every pull request runs the
-# consistency checks that need no SDK at all, compiles the face for one product per
+# consistency checks that need no SDK at all; every one but a pull request from a
+# fork (see the private image, below) also compiles the face for one product per
 # deviceFamily, exports the store bundle -- which builds every product manifest.xml
 # names -- and runs the unit test suite in the simulator under a virtual display.
 #
@@ -16,13 +17,14 @@
 # build, and the Linux archive needs no licence click to fetch. The device
 # definitions monkeyc compiles against are a different matter: they are not in
 # that archive, and the SDK manager pulls them from monkeynet.garmin.com behind a
-# Garmin account sign-in, one product at a time. There is no headless fetch, so
-# the definitions have to arrive in an image.
+# Garmin account sign-in, one product at a time. There is no fetch without a
+# Garmin account's credentials, which CI does not hold, so the definitions have to
+# arrive in an image.
 #
-# The image is our own, ghcr.io/wkusnierczyk/connectiq-tester (#257): a private
-# copy of matco/connectiq-tester's recipe (private repository
-# wkusnierczyk/connectiq-tester) with a resources layer built from our own SDK
-# manager installation, so that no third party redistributes Garmin's device
+# The image is our own, ghcr.io/wkusnierczyk/connectiq-tester (#257), built in
+# the private repository wkusnierczyk/connectiq-tester from a recipe derived from
+# matco/connectiq-tester's, with a resources layer built from our own SDK manager
+# installation, so that no third party redistributes Garmin's device
 # definitions on our behalf (wkusnierczyk/garmin-watch-faces#37). It replaced
 # ghcr.io/matco/connectiq-tester v2.10.0 (SDK 9.2.0), which this face used until
 # 1.2.0. Tag 9.3.1-2026-12-16-4: SDK 9.3.1 on Ubuntu 24.04, the device definitions
@@ -31,12 +33,15 @@
 # It is a PRIVATE package. The container jobs log in to ghcr.io with the run's
 # GITHUB_TOKEN, which needs packages: read (on those jobs alone), and the
 # package's settings must grant this repository read access ("Manage Actions
-# access"), or the pull is refused. A pull request from a FORK cannot rely on
-# pulling it: a fork's run gets a read-only token and no secrets, and the grant
-# covers this repository, not its forks. Such a pull request runs the consistency
-# checks only: the build and test jobs are skipped for it (their if:), where they
-# would only fail at the image pull, which says nothing about the change
-# (wkusnierczyk/garmin-watch-faces#37, step 4). A push here builds it in full.
+# access"), or the pull is refused. Whether a pull request from a FORK can pull
+# it is not confirmed (wkusnierczyk/garmin-watch-faces#37, step 4): its run gets
+# this repository's GITHUB_TOKEN, read-only, and no secrets. So the build and test
+# jobs are skipped for a fork's pull request (their if:), which runs the
+# consistency checks only: that saves it a red run that would say nothing about
+# the change. The if: is not a security boundary -- a pull_request run uses the
+# pull request's own copy of this file, so a fork can delete it. What keeps fork
+# code from running here at all is GitHub's approval of a fork's workflow runs, a
+# repository setting. A push here builds and tests a change in full.
 #
 # Pinned by digest, not by tag, with the tag trailing. A tag is mutable, so a
 # retag would swap the whole build environment, and the code CI runs, with no
@@ -138,7 +143,8 @@ jobs:
   build:
     name: build (${{ matrix.edition }})
     runs-on: ubuntu-latest
-    # Skipped for a fork's pull request, which cannot pull the private image (top).
+    # Skipped for a fork's pull request, which may not be able to pull the private
+    # image (top).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # fail-fast off, so a Premium failure does not cancel the Lite leg -- which is
     # the one carrying the Lite invariant -- and the reverse.
@@ -292,7 +298,8 @@ jobs:
   test:
     name: unit tests (${{ matrix.edition }})
     runs-on: ubuntu-latest
-    # Skipped for a fork's pull request, which cannot pull the private image (top).
+    # Skipped for a fork's pull request, which may not be able to pull the private
+    # image (top).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     # One job per edition rather than two runs in one job: a second monkeydo session
     # against a simulator the first still holds hangs (see timeout-minutes below), so
