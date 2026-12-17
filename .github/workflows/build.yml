@@ -25,7 +25,7 @@
 # the private repository wkusnierczyk/connectiq-tester from a recipe derived from
 # matco/connectiq-tester's, with a resources layer built from our own SDK manager
 # installation, so that no third party redistributes Garmin's device
-# definitions on our behalf (wkusnierczyk/garmin-watch-faces#37). It replaced
+# definitions on our behalf (wkusnierczyk/garmin-apps#37). It replaced
 # ghcr.io/matco/connectiq-tester v2.10.0 (SDK 9.2.0), which this face used until
 # 1.2.0. Tag 9.3.1-2026-12-16-4: SDK 9.3.1 on Ubuntu 24.04, the device definitions
 # of 2026-12-16, 180 of them, among them every product both manifests name.
@@ -34,14 +34,16 @@
 # GITHUB_TOKEN, which needs packages: read (on those jobs alone), and the
 # package's settings must grant this repository read access ("Manage Actions
 # access"), or the pull is refused. Whether a pull request from a FORK can pull
-# it is not confirmed (wkusnierczyk/garmin-watch-faces#37, step 4): its run gets
-# this repository's GITHUB_TOKEN, read-only, and no secrets. So the build and test
-# jobs are skipped for a fork's pull request (their if:), which runs the
-# consistency checks only: that saves it a red run that would say nothing about
-# the change. The if: is not a security boundary -- a pull_request run uses the
-# pull request's own copy of this file, so a fork can delete it. What keeps fork
-# code from running here at all is GitHub's approval of a fork's workflow runs, a
-# repository setting. A push here builds and tests a change in full.
+# it is not confirmed (wkusnierczyk/garmin-apps#37, step 4): its run gets this
+# repository's GITHUB_TOKEN, read-only, and no secrets. So the build and test jobs
+# are skipped for a fork's pull request (their if:), which runs the consistency
+# checks only: that saves it a red run that would say nothing about the change.
+# The if: is not a security boundary -- a pull_request run uses the pull
+# request's own copy of this file, so a fork can delete it. Nor does every fork
+# run wait for approval: the repository's approval policy for fork workflow runs
+# is first_time_contributors, so only a first-time contributor's runs wait, and a
+# later contributor's start unapproved -- with the read-only token and no
+# secrets. A push here builds and tests a change in full.
 #
 # Pinned by digest, not by tag, with the tag trailing. A tag is mutable, so a
 # retag would swap the whole build environment, and the code CI runs, with no
@@ -164,8 +166,9 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # Our image carries all of these, by design (wkusnierczyk/connectiq-tester's
-      # Dockerfile.full), so apt-get finds them installed; the step stays so that
+      # Our image carries all of these, by design (make, git and git-lfs from
+      # wkusnierczyk/connectiq-tester's Dockerfile.full, python3 from its runtime
+      # Dockerfile), so apt-get finds them installed; the step stays so that
       # the job names what it needs and does not hinge on how the image was built
       # (matco's, before #257, carried none of them). make is how the build is
       # spelled everywhere else in this project -- calling monkeyc directly here

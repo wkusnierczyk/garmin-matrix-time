@@ -44,10 +44,10 @@
 # a mutable pointer, so retargeting it -- upstream compromise, or a maintainer's
 # mistake -- substitutes new code into jobs that, in this workflow and not in
 # build.yml, have the signing key in their filesystem (the bundle job) or a
-# contents: write token in their environment (the release job). An action step can also alter PATH and the workspace for
-# the steps after it, so "it only checks out the code" is not a bound on what it
-# could reach. build.yml pins actions/checkout to the same SHA; bump the two
-# together.
+# contents: write token in their environment (the release job). An action step
+# can also alter PATH and the workspace for the steps after it, so "it only
+# checks out the code" is not a bound on what it could reach. build.yml pins
+# actions/checkout to the same SHA; bump the two together.
 #
 # Publishing to the Connect IQ store stays manual and deliberately out of scope.
 # Garmin's submission is a human review flow, and the upload's first step alone
