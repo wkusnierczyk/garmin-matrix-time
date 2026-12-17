@@ -1,12 +1,20 @@
 # Garmin Matrix Time
 
-[![build](https://github.com/wkusnierczyk/garmin-matrix-time/actions/workflows/build.yml/badge.svg)](https://github.com/wkusnierczyk/garmin-matrix-time/actions/workflows/build.yml)<br/>
+[![build](https://github.com/wkusnierczyk/garmin-matrix-time/actions/workflows/build.yml/badge.svg)](https://github.com/wkusnierczyk/garmin-matrix-time/actions/workflows/build.yml)
+[![Connect IQ Lite](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F71aed235-c2f2-4b33-b29f-836e83497853&query=%24.latestExternalVersion&label=Connect%20IQ%20Lite&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853)
+[![Connect IQ Premium](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F4bd6b567-e204-4eac-8891-4be93eba6de6&query=%24.latestExternalVersion&label=Connect%20IQ%20Premium&prefix=v&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6)
+[![Lite rating](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F71aed235-c2f2-4b33-b29f-836e83497853&query=%24.averageRating&label=Lite%20rating&suffix=%2F5&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853)
+[![Lite downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F71aed235-c2f2-4b33-b29f-836e83497853&query=%24.downloadCount&label=Lite%20downloads&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853)
+[![Premium downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F4bd6b567-e204-4eac-8891-4be93eba6de6&query=%24.downloadCount&label=Premium%20downloads&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/wkusnierczyk/garmin-matrix-time?label=GitHub%20release&logo=github&color=blue)](https://github.com/wkusnierczyk/garmin-matrix-time/releases)<br/>
 A minimalist, elegant, nerdy, typography-focused Garmin Connect IQ watch face that displays the current time with the Digital Rain design in the background.<br/>
 ![Matrix Time Premium](premium/graphics/MatrixTimePremiumHero-small.png)<br/>
-The banner shows Premium, the paid edition, which is not published yet. Lite, the free edition, is
-available from [Garmin Connect IQ Developer portal](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853) or through the Connect IQ mobile app; see
-[Editions](#editions) for what each one offers. What changed between releases is in
-[`CHANGELOG.md`](CHANGELOG.md).
+The banner shows Premium, the paid edition. Both editions are in the Garmin Connect IQ store, the free
+[Lite](https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853) and the paid
+[Premium](https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6), and can also be installed
+through the Connect IQ mobile app; see [Editions](#editions) for what each one offers. What changed
+between releases is in [`CHANGELOG.md`](CHANGELOG.md).
 > **Note**  
 > Matrix Time is part of a [collection of unconventional Garmin watch faces](https://github.com/wkusnierczyk/garmin-watch-faces). It has been developed for fun, as a proof of concept, and as a learning experience.
 > It is shared _as is_ as an open source project, with no commitment to long term maintenance and further feature development.
@@ -78,11 +86,11 @@ Whenever the watch switches its display off, the face draws nothing. The watch s
 
 Matrix Time comes in two editions, built from this one source tree:
 
-* **Lite** is the free edition, the one in the Connect IQ store today. It is **frozen** as of
+* **Lite** is the free edition. It is **frozen** as of
   2026-09-24: it gets defect fixes only, and new features go to Premium.
 * **Premium** is the paid edition. It is Lite plus whatever lives under `premium/`, and it is a
   separate app, with an application id of its own, so it installs alongside Lite rather than over it.
-  It is not published yet. Its features so far are its settings -- time size, trail length, time
+  Its features so far are its settings -- time size, trail length, time
   style, time alignment, time and rain colours, always-on brightness and the date, and presets of
   them, see [Premium settings](#premium-settings) -- the time drawn in SUSEMono ExtraBold rather than
   Regular, see [Fonts](#fonts), and an About entry on the watch that shows the version installed there,
