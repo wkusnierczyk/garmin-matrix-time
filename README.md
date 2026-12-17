@@ -1502,10 +1502,10 @@ Whether a pull request from a fork can pull it is not confirmed: its run gets th
 `GITHUB_TOKEN`, read-only, and no secrets. So for a fork's pull request the `build` and `unit tests`
 jobs are skipped and only the `consistency checks` run, which saves it a red run that would say nothing
 about the change; the push that lands it builds and tests it in full. That skip is not a security
-boundary: a `pull_request` run uses the pull request's own `build.yml`, so a fork can remove it. Nor
-does every fork's run wait for approval: the repository's approval policy for workflow runs from forks
-is *first-time contributors*, so only a first-time contributor's runs wait for the owner, and a later
-contributor's start unapproved, with the read-only token and no secrets.
+boundary: a `pull_request` run uses the pull request's own `build.yml`, so a fork can remove it. What
+keeps a fork's code from running here is the repository's approval policy for workflow runs from forks,
+*all external contributors* (`all_external_contributors`; owner, 2026-12-17): every run from a fork
+waits for the owner's approval.
 
 No workflow in this repository selects anything by a mutable name. The image is pinned by digest, and
 every action -- in `build.yml` and in [`release.yml`](#releases) alike -- by commit SHA, with the
