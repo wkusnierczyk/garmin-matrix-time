@@ -26,6 +26,11 @@ No user-visible effect on either watch face:
   store, Lite's rating, each edition's downloads, the license and the latest GitHub release. Premium
   gets a rating badge once it has a review. The README no longer says Premium is not published, and
   links its store listing beside Lite's. (#260)
+* `make export` fails when `monkeyc` fails, also when its last line of output has no newline, which
+  used to hide the failure and report `Export complete`, and when no exit status reaches the filter
+  at all. `make test` prints the suite's output as it is, backslashes included: a `\c` in it used to
+  cut it short, the summary line with it, and fail a suite that passed. The stamp's message for a
+  malformed `APP_COMMIT` shows it as given. (#255)
 * CI and the release workflow build in our own tester image, `ghcr.io/wkusnierczyk/connectiq-tester`
   (`9.3.1-2026-12-16-4`: SDK 9.3.1 on Ubuntu 24.04, 180 device definitions, every product both
   manifests name), pinned by digest, instead of `ghcr.io/matco/connectiq-tester` v2.10.0 (SDK 9.2.0),
