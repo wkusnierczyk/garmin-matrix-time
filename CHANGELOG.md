@@ -13,7 +13,15 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
-## Unreleased
+## 1.2.0 -- 2026-12-17
+
+Tooling and documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at
+1.1.0. This release carries Lite's 1.0.1 bundle and Premium's 1.1.0 bundle over, both now built by SDK
+9.3.1 in our own tester image (#257). Their `.prg` files therefore differ from 1.1.2's; built from this
+release's code in 1.1.2's image (SDK 9.2.0), they match 1.1.2's byte for byte (Premium's stamped with
+1.1.2's commit). Premium's is rebuilt from this release's commit, and a watch with it would show that
+commit in About; neither is uploaded, so a face installed from the store still shows 1.1.0's,
+`9150087`.
 
 ### Internal
 

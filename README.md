@@ -1653,8 +1653,10 @@ carried-over bundles are rebuilt code under the old versions' names, not the bin
 and the 1.2.0 release notes record that they were rebuilt under SDK 9.3.1. The check itself runs in
 the image `v1.1.2` pins,
 `ghcr.io/matco/connectiq-tester@sha256:64958e8fd2925d0c4986d72a9aa9d8e2101297a881354aab0118be2f1dc22105`:
-on 2026-12-17, `dev-1.2.0`'s Lite (`d386ba9`) rebuilt there gave 65 `.prg` files of 65 byte-identical
-to those in `v1.1.2`'s `MatrixTime-1.0.1.iq`.
+on 2026-12-17, `dev-1.2.0` at `650bb8e`, the last code change before the release PR, rebuilt there
+gave 65 `.prg` files of 65 byte-identical to those in `v1.1.2`'s bundles for each edition: Lite's
+against `MatrixTime-1.0.1.iq`, and Premium's, stamped with `882de6c`, against
+`MatrixTimePremium-1.1.0.iq`.
 
 The release notes end with a *Bundles* list that says which bundles carry a new version at this tag and
 which carry their version over. Uploading a bundle to the store is the owner's, and outside the
