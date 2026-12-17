@@ -99,10 +99,12 @@ require_libmtp() {
 # (STOPPED), and may have printed part of its output, so its caller checks the status
 # as well as the output. Only 142 means "stopped on the time limit": any other status
 # of 128 or more is a call that crashed -- a dyld abort after a libmtp upgrade, a
-# segfault -- and ends the run at once with exit 1 (crashed, below), showing what
-# the call printed and the signal: it is never retried, and never taken for a watch
-# that is slow to answer. Every libmtp call in this script goes through here, with
-# one of these limits:
+# segfault -- and ends the run with exit 1 (crashed, below), showing what the call
+# printed and the signal: it is never retried, and never taken for a watch that is
+# slow to answer. That holds for mtp-delfile too, whose other statuses are ignored
+# (delete_ids). A crash after a send first removes what the send may have left
+# (send_failed). Every libmtp call in this script goes through here, with one of
+# these limits:
 STOPPED=142
 LIMIT_DETECT=15    # mtp-detect, which answers in about 0.2 s
 LIMIT_LIST=60      # mtp-files, mtp-folders (about 4 s), mtp-getfile, mtp-delfile
@@ -121,13 +123,18 @@ tail_of() {
   [ -z "$last" ] || printf '%s\n' "$last" >&2
 }
 
-# End the run for a libmtp call that crashed: $1 the tool, $2 its status (128 or
-# more, not STOPPED), $3 what it printed.
-crashed() {
+# Report a libmtp call that crashed: $1 the tool, $2 its status (128 or more, not
+# STOPPED), $3 what it printed. crashed also ends the run, with exit 1.
+crash_report() {
   tail_of "$3"
   sig=$(kill -l $(($2 - 128)) 2>/dev/null || true)
-  die "$1 crashed (exit $2${sig:+, SIG$sig}): libmtp itself failed, not the watch." \
+  say "$1 crashed (exit $2${sig:+, SIG$sig}): libmtp itself failed, not the watch." \
       "Check the libmtp install (brew reinstall libmtp), then try again."
+}
+
+crashed() {
+  crash_report "$@"
+  exit 1
 }
 
 # Every libmtp tool prefixes its real output with one of these per folder on the
@@ -452,6 +459,71 @@ cmd_detect() {
   basename "$(dirname "$matches")"
 }
 
+# Delete the objects with the ids given, ignoring each delete's status, which carries
+# little (mtp-delfile exits 1 for an object already gone, as an alias of one deleted
+# a moment before is): the caller re-reads the folder to see what is left. A crash
+# is the exception, reported as one (crash_report): the deletes stop there, and
+# DELETE_CRASHED holds its status, for the caller to end the run with exit 1.
+DELETE_CRASHED=
+
+delete_ids() {
+  DELETE_CRASHED=
+  for id in "$@"; do
+    status=0
+    raw=$(bounded $LIMIT_LIST mtp-delfile -n "$id" 2>&1) || status=$?
+    if [ "$status" -ge 128 ] && [ "$status" -ne $STOPPED ]; then
+      crash_report mtp-delfile "$status" "$raw"
+      DELETE_CRASHED=$status
+      return 0
+    fi
+  done
+}
+
+# The ids of the copies of $base in the Apps folder, $apps, read afresh off the watch.
+# In a command substitution, so that a listing that fails returns here, with its
+# message, rather than ending the run before the caller can say what is left.
+copies_left() {
+  load_listing
+  ids_in_folder "$apps" "$base"
+}
+
+# Remove what a failed send may have left, $1 being the id it printed, if any. A
+# send that was stopped or crashed can have created the object without printing its
+# id, so the folder is re-read too, and every object named like the .prg in it is
+# deleted, as before the send. Succeeds when a final re-read finds no copy left.
+partial_removed() {
+  if [ -n "$1" ]; then
+    delete_ids "$1"
+    [ -z "$DELETE_CRASHED" ] || return 1
+  fi
+  left=$(copies_left) || return 1
+  [ -n "$left" ] || return 0
+  # shellcheck disable=SC2086 # object ids, digits only, one per word
+  delete_ids $left
+  [ -z "$DELETE_CRASHED" ] || return 1
+  left=$(copies_left) || return 1
+  [ -z "$left" ]
+}
+
+# End the run for a send that failed: say why ($2...), remove what it may have left,
+# say whether that worked, and exit with $1 -- or with 1 if a delete crashed. The old
+# copy was deleted before the send, so the watch is left with no copy of the .prg,
+# never with part of one; a half-written .prg would fail on the watch rather than at
+# install time. A copy that could not be removed is left to the next run, whose
+# pre-send deletion removes it, and said so.
+send_failed() {
+  code=$1; shift
+  [ $# -eq 0 ] || say "$@"
+  if partial_removed "$newid"; then
+    say "No copy of $base is left on the watch: whatever the transfer left was removed."
+  else
+    say "A partial copy of $base may be left in $APPS on the watch. The next" \
+        "make sideload removes it before sending; or delete it with an MTP client."
+  fi
+  [ -z "$DELETE_CRASHED" ] || exit 1
+  exit "$code"
+}
+
 cmd_install() {
   prg=$1
   [ -f "$prg" ] || die "No such file: $prg"
@@ -489,9 +561,9 @@ cmd_install() {
   # standing stops the run rather than being papered over with a duplicate.
   old=$(ids_in_folder "$apps" "$base")
   if [ -n "$old" ]; then
-    printf '%s\n' "$old" | while read -r id; do
-      bounded $LIMIT_LIST mtp-delfile -n "$id" >/dev/null 2>&1 || true
-    done
+    # shellcheck disable=SC2086 # object ids, digits only, one per word
+    delete_ids $old
+    [ -z "$DELETE_CRASHED" ] || die "Nothing was sent: the copy of $base already on the watch may still be there."
     load_listing
     still=$(ids_in_folder "$apps" "$base")
     [ -z "$still" ] || die_again \
@@ -514,21 +586,26 @@ cmd_install() {
   # A failed transfer is retried (exit 3), and is safe to retry: should it have left
   # a copy behind, the next attempt finds it in the folder and deletes it before
   # sending, as it does an old copy.
+  #
+  # The old copy is gone by now, so every failure from here on goes through
+  # send_failed, which removes whatever the send left before the run ends: on the
+  # last attempt, with TRIES=1 or after a crash, nothing else would (#265).
   status=0
   raw=$(bounded $LIMIT_SEND mtp-sendfile "$prg" "$APPS" 2>&1) || status=$?
   out=$(printf '%s\n' "$raw" | quiet)
+  newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ "$status" -eq $STOPPED ]; then
-    die_again "The transfer of $base did not finish within ${LIMIT_SEND}s (mtp-sendfile was stopped)."
+    send_failed 3 "The transfer of $base did not finish within ${LIMIT_SEND}s (mtp-sendfile was stopped)."
   elif [ "$status" -ge 128 ]; then
-    crashed mtp-sendfile "$status" "$raw"
+    crash_report mtp-sendfile "$status" "$raw"
+    send_failed 1
   elif [ "$status" -ne 0 ]; then
     tail_of "$raw"
-    die_again "Transfer failed: mtp-sendfile exited $status."
+    send_failed 3 "Transfer failed: mtp-sendfile exited $status."
   fi
-  newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ -z "$newid" ]; then
     printf '%s\n' "$out" >&2
-    die_again "Transfer failed: $base is not on the watch."
+    send_failed 3 "Transfer failed: $base is not on the watch."
   fi
 
   # Verify rather than trust: read the size back off the watch and compare. A
@@ -539,10 +616,7 @@ cmd_install() {
     /^File ID:/                                     { found = $3 }
     found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
   if [ "$landed" != "$size" ]; then
-    bounded $LIMIT_LIST mtp-delfile -n "$newid" >/dev/null 2>&1 || true
-    die_again "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
-        "The partial copy has been removed. Should this keep failing, disconnect the" \
-        "watch and connect it again."
+    send_failed 3 "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch."
   fi
 
   echo "Installed $base ($size bytes) to $APPS."

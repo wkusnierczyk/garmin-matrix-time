@@ -44,8 +44,10 @@ No user-visible effect on either watch face:
   retries the detection and the installation up to 6 times each when no watch answered or a read or
   transfer failed, 5 s before the second attempt and doubling (`TRIES`, `BACKOFF`); and puts a time
   limit on every libmtp call, so one hung probe no longer uses up the whole wait. A failed build, and
-  a failure that would only happen again, are not retried. The detection also works with GNU
-  `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device definitions. (#254)
+  a failure that would only happen again, are not retried. A transfer that fails, is stopped or
+  crashes partway has what it left removed, so the watch keeps the complete `.prg` or none, and a
+  crash of any libmtp tool, a delete included, ends the run. The detection also works with GNU
+  `mktemp`, on Linux, and says so when `CIQ_HOME` holds no device definitions. (#254, #265)
 
 ## 1.1.2 -- 2026-10-11
 
