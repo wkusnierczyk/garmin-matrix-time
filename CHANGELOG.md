@@ -13,6 +13,16 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* CI builds, exports and tests every push to a `dev-*` release branch as well as to `main` and every
+  pull request, so each change merged into a release's branch is built before `main` is
+  fast-forwarded to it. (#258)
+
 ## 1.1.2 -- 2026-10-11
 
 Documentation only, the README and a `Makefile` comment: neither watch face changes, and Lite stays
