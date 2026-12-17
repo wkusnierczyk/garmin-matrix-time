@@ -155,7 +155,8 @@ define stamp
 @test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
 @test -n "$$APP_COMMIT" || { echo "No git commit to stamp into Premium's About entry: build from a git checkout."; exit 1; }
 @case "$$APP_COMMIT" in $(HEX) | $(HEX)-dirty) ;; *) \
-  echo "APP_COMMIT must be seven hex digits, with -dirty or not, not \"$$APP_COMMIT\"."; exit 1 ;; esac
+  printf 'APP_COMMIT must be seven hex digits, with -dirty or not, not "%s".\n' "$$APP_COMMIT"; \
+  exit 1 ;; esac
 @mkdir -p $(dir $(STAMP)) && printf '%s\n' \
   '<!-- Written by make on every Premium build (#181); see STAMP in the Makefile. -->' \
   '<resources>' \
@@ -318,7 +319,10 @@ run: build sim
 # there were tests to run at all. The summary line is the only signal there is, and it
 # is unambiguous -- "PASSED (passed=N, failed=0, errors=0)" or "FAILED (...)" in the
 # first column -- so the grep is anchored there rather than matching the word anywhere
-# in the log, where a test name could supply it (#23).
+# in the log, where a test name could supply it (#23). The output is printed with printf
+# rather than echo, whose sh variant reads backslash escapes, both in macOS's /bin/sh and
+# in dash, the /bin/sh of CI's tester image: echo "a\cb" prints "a" and drops the rest,
+# the summary line with it (#255).
 ## Run the unit tests in the simulator [DEVICE EDITION SIM_PORT]
 test: sim
 	$(require_sdk)
@@ -327,8 +331,8 @@ test: sim
 	@$(MONKEYC) $(TEST_FLAGS) -o test_build.prg
 	@echo "Loading tests into simulator..."
 	@output=$$($(MONKEYDO) test_build.prg $(DEVICE) -t 2>&1); \
-	  echo "$$output"; \
-	  echo "$$output" | grep -qE '^PASSED \(' || { \
+	  printf '%s\n' "$$output"; \
+	  printf '%s\n' "$$output" | grep -qE '^PASSED \(' || { \
 	    echo "Unit tests did not report PASSED."; exit 1; }
 
 # Sideloading goes over MTP rather than mass storage. macOS does not mount MTP
@@ -412,8 +416,16 @@ sideload:
 #   - monkeyc's exit status. A pipeline reports its LAST command's status, so a
 #     plain "monkeyc | awk" would report awk's and make every failed export look
 #     successful. "set -o pipefail" is not portable to every shell make might run
-#     a recipe under, so the status crosses the pipe as a sentinel line that awk
-#     strips and exits with;
+#     a recipe under, so the status crosses the pipe as a sentinel that awk
+#     strips and exits with. It is matched where it ends a line, followed by
+#     digits only, not only at the start: when monkeyc's last line of output has
+#     no newline, the sentinel joins it, and awk strips it, takes the status after
+#     it, and handles what comes before it as any other line, a progress line
+#     padded. Only a sentinel on the last line counts, since every line clears
+#     the status, so the sentinel's text earlier in monkeyc's own output cannot
+#     stand in for the real one, which comes last. No sentinel at all, as when the
+#     shell running monkeyc is killed before it prints one, fails the export
+#     rather than reading as status 0 (#255);
 #   - stderr, which stays out of the pipe entirely. Only stdout carries the
 #     progress lines, so a compiler error reaches the terminal unfiltered and
 #     unbuffered, exactly as before;
@@ -422,6 +434,9 @@ sideload:
 #
 # Any line the pattern does not match passes through untouched: BUILD SUCCESSFUL,
 # warnings, errors, and whatever monkeyc adds next.
+#
+# awk takes EXPORT_STATUS as part of a regular expression, so it must contain no
+# regular-expression metacharacters: letters, digits, "_" and ":" only.
 EXPORT_STATUS := __monkeyc_status__:
 
 ## Build the signed .iq store bundle [EDITION VERSION]
@@ -446,11 +461,14 @@ else
 	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
 	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
 	@{ $(MONKEYC) $(EXPORT_FLAGS) -o "$(EXPORT_STAGE)/$(APP).iq"; echo "$(EXPORT_STATUS)$$?"; } | awk -v s='$(EXPORT_STATUS)' '\
-	  index($$0, s) == 1 { status = substr($$0, length(s) + 1); next } \
+	  { status = "" } \
+	  match($$0, s "[0-9]+$$") { status = substr($$0, RSTART + length(s)); if (RSTART == 1) next; \
+	    $$0 = substr($$0, 1, RSTART - 1) } \
 	  $$0 ~ /^[0-9]+ OUT OF [0-9]+ DEVICES BUILT$$/ { \
 	    printf "%*d OUT OF %s DEVICES BUILT\n", length($$4), $$1, $$4; fflush(); next } \
 	  { print; fflush() } \
-	  END { exit status + 0 }'
+	  END { if (status == "") { print "monkeyc reported no exit status." > "/dev/stderr"; exit 1 } \
+	    exit status }'
 	@mkdir -p $(dir $(EXPORT)) && mv "$(EXPORT_STAGE)/$(APP).iq" $(EXPORT)
 	@echo "Export complete: $(EXPORT)"
 endif
