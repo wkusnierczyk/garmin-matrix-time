@@ -19,11 +19,13 @@ each change is recorded in full.
 
 No user-visible effect on either watch face:
 
-* Both editions built by SDK 9.3.1 from 1.2.0's code are now checked on a watch, an epix Pro (Gen 2)
-  47 mm: installed with `make sideload` and worn, and both look right. 1.2.0's notes said such a
-  build was not yet verified on a watch. The same runs checked `make sideload` on the watch with its
-  defaults: it installed at once on a watch that was ready, and waited for one that offered MTP
-  66 s after a restart on the cable and 76 s after being plugged in while it started. (#270)
+* 1.2.0's notes said a build by SDK 9.3.1 was not yet verified on a watch (#257). Debug builds of
+  both editions, made by SDK 9.3.1 from 1.2.0's code with `make sideload`, are now checked on an
+  epix Pro (Gen 2) 47mm: installed and worn, and both look right. The release bundles themselves were
+  not installed. The same runs checked `make sideload` on the watch: it installed both editions at
+  once on a watch that was ready, and, with its defaults, waited 66 s for Lite after a restart on the
+  cable, and 76 s for Premium in a run started with the watch unplugged, then restarted and plugged
+  in while it started. (#270)
 
 ## 1.2.0 -- 2026-12-17
 
