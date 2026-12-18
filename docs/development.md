@@ -794,29 +794,36 @@ The [product page](https://wkusnierczyk.github.io/garmin-matrix-time/) is the re
 Pages site, served from `main`'s `docs/` from the first release that carries it. It is one page,
 `docs/index.html`, with its fonts in `docs/fonts/` and its images in `docs/img/`; it loads nothing
 from another site. Pages builds `docs/` with Jekyll, and `docs/_config.yml` leaves every Markdown
-file out, so the detail pages beside it are read on GitHub only. To look at it locally:
+file out, so the detail pages beside it are read on GitHub only, and sets no theme, so Jekyll adds
+no stylesheet. To look at it locally:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1 --directory docs 8000   # then http://127.0.0.1:8000/
 ```
 
-* **Images.** `docs/img/` holds copies of the store images the page shows, committed as plain files,
-  not Git LFS objects: Pages serves no LFS content, so a pointer would publish as a broken image.
+* **Images.** `docs/img/` holds the store images the page shows, committed as plain files, not Git
+  LFS objects: Pages serves no LFS content, so a pointer would publish as a broken image.
   `.gitattributes` names its LFS files one by one, so a file added there stays plain unless a pattern
-  is added that matches it. After a store image changes, copy it again and check that every copy is a
-  PNG, not a pointer:
+  is added that matches it. The nine PNGs are byte-identical copies of the store's; the two heroes,
+  `MatrixTimeHero-small.webp` and `MatrixTimePremiumHero-small.webp`, are WebP at quality 85, made
+  from the store's `-small.png` heroes with `cwebp` (libwebp 1.6.0; `brew install webp`), about a
+  tenth of the PNGs' size. After a store image changes, copy or convert it again and check that
+  every file is an image, not a pointer:
 
   ```sh
   git lfs pull
   for f in docs/img/*.png; do cp store/*/graphics/"$(basename "$f")" "$f"; done
-  file docs/img/*.png   # each one "PNG image data", none "ASCII text"
+  cwebp -q 85 store/lite/graphics/MatrixTimeHero-small.png -o docs/img/MatrixTimeHero-small.webp
+  cwebp -q 85 store/premium/graphics/MatrixTimePremiumHero-small.png -o docs/img/MatrixTimePremiumHero-small.webp
+  file docs/img/*   # each one "PNG image data" or "Web/P image", none "ASCII text"
   ```
 
 * **Fonts.** `docs/fonts/` holds SUSE (400 and 600), SUSE Mono (400 and 800) and Noto Sans JP (500,
   only the 26 halfwidth katakana U+FF66 to U+FF7F that the rain draws), as WOFF2, with their OFL
   licences beside them. Each is a static instance of the variable font in
   [google/fonts](https://github.com/google/fonts), made with fontTools (`fonttools varLib.instancer
-  --static`, then `pyftsubset --flavor=woff2`); SUSE and SUSE Mono are subset to Latin.
+  --static --update-name-table`, so each names its own weight, such as *SUSE Mono ExtraBold*, then
+  `pyftsubset --flavor=woff2`); SUSE and SUSE Mono are subset to Latin.
 
 ## Releases
 <sub>[↑↑ TOC](#table-of-contents) · [← The product page](#the-product-page) · [↓ Setting up the key](#setting-up-the-key)</sub>

@@ -30,7 +30,7 @@
   --line-strong: #1f6b31;
   --ink: #d6f5dc;
   --ink-muted: #7fa888;
-  --ink-faint: #4d6b54;
+  --ink-faint: #668a6e;
   --rain: #00ff2b;
   --rain-rgb: 0, 255, 43;
   --time: #00ff00;
@@ -143,7 +143,7 @@ h1 {
   padding: 8px 12px;
   cursor: pointer;
 }
-.chip[aria-pressed="true"] { color: var(--rain); border-color: var(--rain); }
+.chip[aria-pressed="true"], .chip.is-on { color: var(--rain); border-color: var(--rain); }
 
 /* ---- Navigation ---- */
 nav.toc {
@@ -285,7 +285,7 @@ footer a:hover { color: var(--rain); }
   </div>
   <div class="rain-controls">
     <button class="chip" id="pace" type="button" aria-pressed="false" title="Step the rain once a second, as the watch does">Watch pace</button>
-    <button class="chip" id="toggle" type="button" aria-pressed="false">Pause rain</button>
+    <button class="chip" id="toggle" type="button">Pause rain</button>
   </div>
 </header>
 
@@ -329,7 +329,7 @@ footer a:hover { color: var(--rain); }
     <div class="editions">
 
       <article class="edition" id="lite" aria-labelledby="lite-h">
-        <figure class="photo"><img src="img/MatrixTimeHero-small.png" width="900" height="450" alt="Five Garmin watches showing Matrix Time Lite: green rain with a small green time, and one in always-on showing the time alone"></figure>
+        <figure class="photo"><img src="img/MatrixTimeHero-small.webp" width="900" height="450" alt="Five Garmin watches showing Matrix Time Lite: green rain with a small green time, and one in always-on showing the time alone"></figure>
         <div class="body">
           <h3 id="lite-h">Lite <span class="price">Free</span></h3>
           <p>The digital rain in green, with a small green time on an opaque black box that keeps the rain out of the time field. In always-on, the time alone, twice the size and dimmed.</p>
@@ -339,7 +339,7 @@ footer a:hover { color: var(--rain); }
       </article>
 
       <article class="edition premium" id="premium" aria-labelledby="premium-h">
-        <figure class="photo"><img src="img/MatrixTimePremiumHero-small.png" width="900" height="450" alt="Five Garmin watches showing Matrix Time Premium in different looks: white on green, orange on red, a hollow cyan time on blue, a hollow time on green, and a large green always-on time"></figure>
+        <figure class="photo"><img src="img/MatrixTimePremiumHero-small.webp" width="900" height="450" alt="Five Garmin watches showing Matrix Time Premium in different looks: white on green, orange on red, a hollow cyan time on blue, a hollow time on green, and a large green always-on time"></figure>
         <div class="body">
           <h3 id="premium-h">Premium <span class="price">Paid</span></h3>
           <p>Everything in Lite, plus:</p>
@@ -398,8 +398,8 @@ footer a:hover { color: var(--rain); }
 
 <footer>
   <div class="wrap">
-    <span><a href="https://github.com/wkusnierczyk/garmin-matrix-time">wkusnierczyk/garmin-matrix-time</a> on GitHub · MIT License</span>
-    <span>One of a <a href="https://github.com/wkusnierczyk/garmin-watch-faces">collection of Garmin watch faces</a></span>
+    <span><a href="https://github.com/wkusnierczyk/garmin-matrix-time">wkusnierczyk/garmin-matrix-time</a> on GitHub · <a href="https://github.com/wkusnierczyk/garmin-matrix-time/blob/main/LICENSE">MIT License</a></span>
+    <span>One of a <a href="https://github.com/wkusnierczyk/garmin-apps">collection of Garmin watch faces</a></span>
   </div>
 </footer>
 
@@ -476,7 +476,8 @@ footer a:hover { color: var(--rain); }
     const want = !userPaused && visible && !document.hidden;
     if (want) start(); else stop();
     toggle.textContent = userPaused ? "Play rain" : "Pause rain";
-    toggle.setAttribute("aria-pressed", String(userPaused));
+    // The label says what a press does; the highlight shows the rain is paused.
+    toggle.classList.toggle("is-on", userPaused);
   }
 
   toggle.addEventListener("click", () => { userPaused = !userPaused; sync(); });
@@ -503,6 +504,9 @@ footer a:hover { color: var(--rain); }
     userPaused = reduce.matches;
     draw();
     sync();
+    // Reduced motion switched on while the page is open stops the rain too; switched off, the
+    // rain stays as it is until asked.
+    reduce.addEventListener("change", e => { if (e.matches) { userPaused = true; sync(); } });
   }
   (document.fonts && document.fonts.load ? document.fonts.load(`500 18px ${KANA_FONT}`, KANA.join("")) : Promise.resolve())
     .catch(() => {}).then(boot);
