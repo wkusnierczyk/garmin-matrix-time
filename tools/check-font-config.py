@@ -317,12 +317,34 @@ def font_text(stem, hollow):
     return ' '.join([parts[0]] + [part.lower() for part in parts[1:]]) + (', hollow' if hollow else '')
 
 
+def screen_configs():
+    """The screens the scaler's tables list, in its order: the reference, then each target
+    not seen yet, by shape and resolution (_generate_markdown_report)."""
+    configs, seen = [(rw, rh, ref['shape'])], {(rw, rh, ref['shape'])}
+    for target in targets:
+        if target not in seen:
+            configs.append(target)
+            seen.add(target)
+    return configs
+
+
+def format_table(headers, rows, left):
+    """The scaler's _write_formatted_table: centred headers, padded cells, one alignment row."""
+    widths = [max([len(head), 3] + [len(row[i]) for row in rows]) for i, head in enumerate(headers)]
+    lines = ['| ' + ' | '.join(f'{head:^{w}}' for head, w in zip(headers, widths)) + ' |',
+             '| ' + ' | '.join((':' + '-' * (w - 1)) if l else ('-' * (w - 1) + ':')
+                                for l, w in zip(left, widths)) + ' |']
+    for row in rows:
+        lines.append('| ' + ' | '.join(f'{cell:<{w}}' if l else f'{cell:>{w}}'
+                                       for cell, l, w in zip(row, left, widths)) + ' |')
+    return lines
+
+
 def scaler_table(sizes, strokes):
     """The lines garmin-font-scaler writes under "# Font sizes by resolution" for this config."""
     headers = SCALER_HEADERS + (['Stroke'] if strokes else [])
-    configs = [(rw, rh, ref['shape'])] + [t for t in targets if t[:2] != (rw, rh)]
     rows = []
-    for (w, h, shape) in configs:
+    for (w, h, shape) in screen_configs():
         for fid, (stem, _) in sizes.items():
             data = [f'{w} x {h}', shape, humanize(fid), font_text(stem, fid in strokes),
                     str(expected(fid, w, h, sizes)[1])]
@@ -331,63 +353,110 @@ def scaler_table(sizes, strokes):
             rows.append((w * h, data[2], data))
     rows.sort(key=lambda row: (row[0], row[1]))
     left = [False, True, True, True, False] + ([False] if strokes else [])
-    widths = [max([len(head), 3] + [len(row[2][i]) for row in rows]) for i, head in enumerate(headers)]
-    lines = ['| ' + ' | '.join(f'{head:^{w}}' for head, w in zip(headers, widths)) + ' |',
-             '| ' + ' | '.join((':' + '-' * (w - 1)) if l else ('-' * (w - 1) + ':')
-                                for l, w in zip(left, widths)) + ' |']
-    for _, _, data in rows:
-        lines.append('| ' + ' | '.join(f'{cell:<{w}}' if l else f'{cell:>{w}}'
-                                       for cell, l, w in zip(data, left, widths)) + ' |')
-    return headers, lines
+    return headers, format_table(headers, [data for _, _, data in rows], left)
+
+
+def scaler_matrix(sizes, strokes):
+    """The lines garmin-font-scaler writes under "# Font sizes by element": a row per font,
+    in fonts.xml's order, a column per screen; a hollow font's Font ends in its reference stroke."""
+    configs = screen_configs()
+    headers = ['Element', 'Font'] + [f'{shape}<br/>{w}x{h}' for (w, h, shape) in configs]
+    rows = []
+    for fid, (stem, _) in sizes.items():
+        font = font_text(stem, fid in strokes)
+        if fid in strokes:
+            font += ' ' + stroke_text(strokes[fid])
+        rows.append([humanize(fid), font] + [str(expected(fid, w, h, sizes)[1]) for (w, h, _) in configs])
+    return headers, format_table(headers, rows, [True, True] + [False] * len(configs))
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip('|').split('|')]
+
+
+def table_at(section, first_header):
+    """The table in `section` whose header's first cell is `first_header`, as lines."""
+    lines = section.split('\n')
+    starts = [i for i, line in enumerate(lines) if line.startswith('|') and cells(line)[0] == first_header
+              and (i == 0 or not lines[i - 1].startswith('|'))]
+    if len(starts) != 1:
+        return None
+    end = starts[0]
+    while end < len(lines) and lines[end].startswith('|'):
+        end += 1
+    return lines[starts[0]:end]
+
+
+def first_difference(got, want):
+    return next(i for i in range(max(len(got), len(want))) if got[i:i + 1] != want[i:i + 1]) + 1
 
 
 def check_layout(section, label, sizes=None, strokes=None):
-    """The table under a heading is, line for line, the one the scaler writes."""
+    """The by-resolution table under a heading is, line for line, the one the scaler writes."""
     sizes = sizes or refsize
     strokes = strokes or {}
-    lines = section.split('\n')
-    start = next((i for i, line in enumerate(lines) if line.startswith('| Resolution |')), None)
-    if start is None:
-        ok(False, f"{label}: no table found"); return
-    end = start
-    while end < len(lines) and lines[end].startswith('|'):
-        end += 1
-    got = lines[start:end]
+    got = table_at(section, 'Resolution')
+    if got is None:
+        ok(False, f"{label}: one table starting with a Resolution column"); return
     headers, want = scaler_table(sizes, strokes)
-    got_headers = [cell.strip() for cell in got[0].strip().strip('|').split('|')]
+    got_headers = cells(got[0])
     ok(got_headers == headers, f"{label}: the header is exactly {' | '.join(headers)}"
        + ('' if got_headers == headers else f" (not {' | '.join(got_headers)})"))
-    keys = [tuple(cell.strip() for cell in line.strip().strip('|').split('|')[:3]) for line in got[2:]]
+    short = [line for line in got[2:] if len(cells(line)) < len(headers)]
+    ok(not short, f"{label}: every row has a cell for each of the {len(headers)} columns"
+       + (f" (short: {short[:2]})" if short else ""))
+    rows = [cells(line) for line in got[2:] if len(cells(line)) >= len(headers)]
+    keys = [tuple(row[:3]) for row in rows]
     dups = sorted({key for key in keys if keys.count(key) > 1})
     ok(not dups, f"{label}: no resolution and element appears twice"
        + (f" (twice: {dups[:3]})" if dups else ""))
     want_font = {(f'{w} x {h}', shape, humanize(fid)): font_text(stem, fid in strokes)
                  for (w, h, shape) in targets for fid, (stem, _) in sizes.items()}
-    bad_font = sorted({(key, line.strip().strip('|').split('|')[3].strip())
-                       for key, line in zip(keys, got[2:])
-                       if want_font.get(key) not in (None, line.strip().strip('|').split('|')[3].strip())})
+    bad_font = sorted({(tuple(row[:3]), row[3]) for row in rows
+                       if want_font.get(tuple(row[:3])) not in (None, row[3])})
     ok(not bad_font, f"{label}: every font name is the configured typeface's"
        + (f" (wrong {bad_font[:3]})" if bad_font else ""))
     ok(got == want, f"{label}: line for line the table garmin-font-scaler writes for the configuration"
-       + ('' if got == want else
-          f" (first difference at table line {next(i for i in range(max(len(got), len(want))) if (got[i:i+1] != want[i:i+1])) + 1})"))
+       + ('' if got == want else f" (first difference at table line {first_difference(got, want)})"))
 
 
-def edition_table(heading):
+def check_matrix(section, label, sizes=None, strokes=None):
+    """The by-element table under a heading is, line for line, the one the scaler writes."""
+    sizes = sizes or refsize
+    strokes = strokes or {}
+    got = table_at(section, 'Element')
+    if got is None:
+        ok(False, f"{label}: one table starting with an Element column"); return
+    headers, want = scaler_matrix(sizes, strokes)
+    got_headers = cells(got[0])
+    ok(got_headers == headers, f"{label}: the header is exactly {' | '.join(headers)}"
+       + ('' if got_headers == headers else f" (not {' | '.join(got_headers)})"))
+    short = [line for line in got[2:] if len(cells(line)) < len(headers)]
+    ok(not short, f"{label}: every row has a cell for each of the {len(headers)} columns"
+       + (f" (short: {short[:2]})" if short else ""))
+    elements = [cells(line)[0] for line in got[2:]]
+    dups = sorted({e for e in elements if elements.count(e) > 1})
+    ok(not dups, f"{label}: no element appears twice" + (f" (twice: {dups})" if dups else ""))
+    ok(got == want, f"{label}: line for line the table garmin-font-scaler writes for the configuration"
+       + ('' if got == want else f" (first difference at table line {first_difference(got, want)})"))
+
+
+def edition_table(heading, first_header='Resolution'):
     """The text of `heading`'s section of docs/fonts.md, if it holds exactly one generated table."""
     lines = rd.split('\n')
     ok(lines.count(heading) == 1, f'docs/fonts.md has one "{heading}" heading')
     if heading not in lines:
         return ''
     body = rd.split('\n' + heading + '\n', 1)[1].split('\n## ', 1)[0]
-    ok(body.count('\n| Resolution |') == 1,
-       f'docs/fonts.md has one generated size table under "{heading}"')
+    ok(table_at(body, first_header) is not None,
+       f'docs/fonts.md has one generated table under "{heading}"')
     return body
 
 
 lite_section = edition_table("## Lite's sizes")
 check_table(table_rows(lite_section, '| Resolution |'), 'docs/fonts.md Lite table')
 check_layout(lite_section, 'docs/fonts.md Lite table')
+check_matrix(edition_table("## Lite's sizes by element", 'Element'), 'docs/fonts.md Lite by-element table')
 
 # the prose must state the reference -- anchored to the sentence, not a document-wide
 # substring, which the size table would otherwise satisfy by coincidence
@@ -653,6 +722,8 @@ ok(not overhang and examined == want_examined,
 premium_section = edition_table("## Premium's sizes")
 check_table(table_rows(premium_section, '| Resolution |'), 'docs/fonts.md Premium table', psize, pstroke)
 check_layout(premium_section, 'docs/fonts.md Premium table', psize, pstroke)
+check_matrix(edition_table("## Premium's sizes by element", 'Element'), 'docs/fonts.md Premium by-element table',
+             psize, pstroke)
 
 print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
 sys.exit(1 if fail else 0)

@@ -49,6 +49,16 @@ The table below lists all font sizes provided for the supported screen resolutio
 |  448 x 486 | rectangle | Time       | SUSEMono regular |   29 |
 |  448 x 486 | rectangle | Time large | SUSEMono regular |   58 |
 
+## Lite's sizes by element
+
+The same sizes, one row per font and one column per screen, the reference first:
+
+|  Element   |       Font       | round<br/>416x416 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
+| :--------- | :--------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
+| Matrix     | MatrixCodeNFI    |                27 |                23 |                25 |                29 |                30 |                    21 |                    29 |
+| Time       | SUSEMono regular |                27 |                23 |                25 |                29 |                30 |                    21 |                    29 |
+| Time large | SUSEMono regular |                54 |                47 |                51 |                59 |                60 |                    42 |                    58 |
+
 ## Premium's sizes
 
 The Premium time sizes are all drawn in **SUSEMono ExtraBold**, weight 800, where Lite draws
@@ -180,17 +190,37 @@ time's bitmap.
 |  448 x 486 | rectangle | Time large hollow             | SUSEMono extrabold, hollow |   58 |   1.29 |
 |  448 x 486 | rectangle | Time medium                   | SUSEMono extrabold         |   43 |        |
 
+## Premium's sizes by element
+
+The same sizes, one row per font and one column per screen, the reference first. A hollow font's
+Font gives its stroke at the reference:
+
+|            Element            |              Font              | round<br/>416x416 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
+| :---------------------------- | :----------------------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
+| Time                          | SUSEMono extrabold             |                27 |                23 |                25 |                29 |                30 |                    21 |                    29 |
+| Time medium                   | SUSEMono extrabold             |                40 |                35 |                38 |                44 |                45 |                    31 |                    43 |
+| Time large                    | SUSEMono extrabold             |                54 |                47 |                51 |                59 |                60 |                    42 |                    58 |
+| Time extra large              | SUSEMono extrabold             |                68 |                59 |                64 |                74 |                76 |                    52 |                    73 |
+| Time extra extra large        | SUSEMono extrabold             |                82 |                71 |                77 |                89 |                92 |                    63 |                    88 |
+| Time huge                     | SUSEMono extrabold             |                96 |                83 |                90 |               105 |               108 |                    74 |                   103 |
+| Time extra huge               | SUSEMono extrabold             |               110 |                95 |               103 |               120 |               123 |                    85 |                   118 |
+| Time large hollow             | SUSEMono extrabold, hollow 1.2 |                54 |                47 |                51 |                59 |                60 |                    42 |                    58 |
+| Time extra large hollow       | SUSEMono extrabold, hollow 1.2 |                68 |                59 |                64 |                74 |                76 |                    52 |                    73 |
+| Time extra extra large hollow | SUSEMono extrabold, hollow 1.2 |                82 |                71 |                77 |                89 |                92 |                    63 |                    88 |
+| Time huge hollow              | SUSEMono extrabold, hollow 1.2 |                96 |                83 |                90 |               105 |               108 |                    74 |                   103 |
+| Time extra huge hollow        | SUSEMono extrabold, hollow 1.2 |               110 |                95 |               103 |               120 |               123 |                    85 |                   118 |
+
 ## Regenerating the tables
 
-Both size tables on this page are **generated output** of `garmin-font-scaler`; do not edit them by
-hand. The scaler writes its table as a whole file only, so
+All four size tables on this page are **generated output** of `garmin-font-scaler`; do not edit them
+by hand. The scaler writes its tables as a whole file only, so
 [`tools/font-tables.py`](../tools/font-tables.py) runs it for each edition with `--table` into a
-temporary file, takes the *Font sizes by resolution* table from it, and puts that in place of the
-table under the edition's heading here, leaving the rest of the page alone. From the repository root:
+temporary file, takes its *Font sizes by element* and *Font sizes by resolution* tables, and puts each
+in place of the table under the edition's heading for it here, leaving the rest of the page alone. From the repository root:
 
 ```bash
-python3 tools/font-tables.py           # regenerate both editions' fonts and write both tables here
-python3 tools/font-tables.py --check   # compare both tables with the scaler's, changing nothing
+python3 tools/font-tables.py           # regenerate both editions' fonts and write all four tables here
+python3 tools/font-tables.py --check   # compare all four with the scaler's, changing nothing
 ```
 
 A write run is the scaler's ordinary run, `garmin-font-scaler` for Lite and
@@ -198,9 +228,9 @@ A write run is the scaler's ordinary run, `garmin-font-scaler` for Lite and
 one that changes them, copy `resources-round-416x416/fonts/` over `resources/fonts/`, which the
 scaler leaves alone. `--check` runs the scaler on a temporary copy of each edition's
 `resources/fonts/`, so it writes nothing in the tree. `make check-fonts` needs no scaler: it rebuilds
-both tables from the configuration as the scaler writes them, and requires each, under its heading
-here, to be that line for line: the header, every column of every row, and no row missing, extra or
-repeated.
+all four tables from the configuration as the scaler writes them, and requires each, under its
+heading here, to be that line for line: the header, every column of every row, and no row missing,
+extra or repeated.
 
 The hollow fonts need `garmin-font-scaler` 0.3.0 and `ttf2bmp` 0.3.0 or later, the first versions with
 `stroke`.

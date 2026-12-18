@@ -28,10 +28,11 @@ No user-visible effect on either watch face:
   these: the *Editions* prose became the README's table, with its two definitions kept in
   `development.md`, *Editions in the build*; the `make graphics` paragraph repeated under *From the
   command line* became a link to `graphics.md`; the `garmin-graphics-generator` install, given
-  twice, is given once; and the face's topics took headings of their own. The font size tables
-  live in `docs/fonts.md` only: the root `fonts.md` and `premium/fonts.md` are gone,
-  `tools/font-tables.py` writes the scaler's tables there, and `make check-fonts` checks them there,
-  line for line. `make check-icons` reads the icon table in `docs/graphics.md`. (#274)
+  twice, is given once; and the face's topics took headings of their own. The font size tables,
+  by element and by resolution for each edition, moved with the rest and live in `docs/fonts.md`
+  only: the root `fonts.md` and `premium/fonts.md` are gone, `tools/font-tables.py` writes the
+  scaler's tables there, and `make check-fonts` checks them there, line for line.
+  `make check-icons` reads the icon table in `docs/graphics.md`. (#274)
 
 ## 1.2.1 -- 2026-12-18
 
