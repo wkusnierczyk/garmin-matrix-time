@@ -442,7 +442,9 @@ footer a:hover { color: var(--rain); }
   let stepMs = CALM_MS;
   let cols = 0, rows = 0, pitch = 0, rowH = 0, size = 0, w = 0, h = 0, dpr = 1;
   let heads = [], trails = [], shades = [];
-  let timer = null, userPaused = false, visible = true, lastW = -1;
+  // Nothing ticks before boot(), and the reduced-motion state is read before any callback is
+  // registered: the observer and visibilitychange call sync() at once, and boot() may wait (a font).
+  let timer = null, userPaused = reduce.matches, visible = true, lastW = -1, booted = false;
   const rnd = n => Math.floor(Math.random() * n);
 
   function layout() {
@@ -491,7 +493,7 @@ footer a:hover { color: var(--rain); }
   function start() { if (!running()) timer = setInterval(tick, stepMs); }
   function stop() { clearInterval(timer); timer = null; }
   function sync() {
-    const want = !userPaused && visible && !document.hidden;
+    const want = booted && !userPaused && visible && !document.hidden;
     if (want) start(); else stop();
     toggle.textContent = userPaused ? "Play rain" : "Pause rain";
     // The label says what a press does; the highlight shows the rain is paused.
@@ -506,25 +508,28 @@ footer a:hover { color: var(--rain); }
     if (running()) { stop(); start(); }
   });
   document.addEventListener("visibilitychange", sync);
+  // Reduced motion switched on while the page is open stops the rain too; switched off, the rain
+  // stays as it is until asked. Safe before boot(): sync() does nothing until then.
+  reduce.addEventListener("change", e => { if (e.matches) { userPaused = true; sync(); } });
   new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(canvas);
   let rt;
   addEventListener("resize", () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
       // Only a width change re-lays the grid; a phone's toolbar moving the height does not.
-      if (Math.round(canvas.getBoundingClientRect().width) !== lastW) { layout(); draw(); }
+      if (booted && Math.round(canvas.getBoundingClientRect().width) !== lastW) { layout(); draw(); }
     }, 150);
   });
 
   function boot() {
+    if (booted) return;
+    booted = true;
+    toggle.dataset.booted = "";            // for check-motion.js: the drawing has started
     layout();
-    // Reduced motion: one still frame, and the rain plays only when asked.
-    userPaused = reduce.matches;
+    // Reduced motion: one still frame (userPaused starts from it), and the rain plays only when
+    // asked; a press made before boot() is kept.
     draw();
     sync();
-    // Reduced motion switched on while the page is open stops the rain too; switched off, the
-    // rain stays as it is until asked.
-    reduce.addEventListener("change", e => { if (e.matches) { userPaused = true; sync(); } });
   }
   (document.fonts && document.fonts.load ? document.fonts.load(`500 18px ${KANA_FONT}`, KANA.join("")) : Promise.resolve())
     .catch(() => {}).then(boot);
