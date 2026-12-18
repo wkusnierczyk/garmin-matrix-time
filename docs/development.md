@@ -807,8 +807,8 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8000   # then http://12
   is added that matches it. The nine `MatrixTime*.png` are byte-identical copies of the store's;
   the two heroes, `MatrixTimeHero-small.webp` and `MatrixTimePremiumHero-small.webp`, are WebP at
   quality 85, made from the store's `-small.png` heroes with `cwebp` (libwebp 1.6.0; `brew install
-  webp`), about a tenth of the PNGs' size. After a store image changes, copy or convert it again and check that
-  every file is an image, not a pointer:
+  webp`), about a tenth of the PNGs' size. After a store image changes, copy or convert it again
+  and check that every file is an image, not a pointer:
 
   ```sh
   git lfs pull
