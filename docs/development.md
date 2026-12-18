@@ -795,11 +795,11 @@ Pages site, served from `main`'s `docs/` from the first release that carries it.
 `docs/index.html`, with its fonts in `docs/fonts/` and its images in `docs/img/`; it loads nothing
 from another site. Pages builds `docs/` with Jekyll, and `docs/_config.yml` leaves every Markdown
 file out, so the detail pages beside it are read on GitHub only, and sets no theme, so Jekyll adds
-no stylesheet. It is the family's product-page template filled with Matrix Time's values
-(`templates/product-page/` in the playbook, wkusnierczyk/garmin-playbook#146): a change to its
-layout, head or motion controller goes into the template and is regenerated here with its
-`fill.py` and `examples/matrix-time/values.json`, so the two stay byte-identical; the hero's rain
-is that example's own. To look at it locally:
+no stylesheet. The page is generated: it is a product-page template, kept outside this repository
+and shared by the family of faces, filled with Matrix Time's values. So it is regenerated, not
+edited by hand: a change to its layout, head or motion controller is made in the template and
+refilled here, which keeps the two byte-identical. The hero's rain is Matrix Time's own part of
+it. To look at it locally:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1 --directory docs 8000   # then http://127.0.0.1:8000/

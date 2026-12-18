@@ -20,10 +20,10 @@ each change is recorded in full.
 No user-visible effect on either watch face:
 
 * The product page's rain starts only once the page is set up: under reduced motion it never ticks,
-  not even before the hero is laid out, and resizing does nothing until then. Its controller is the
-  playbook's product-page template, where both reviews found the race; the page is now that
-  template filled with Matrix Time's values, so the two stay byte-identical, and
-  `docs/development.md`, *The product page*, says how to regenerate it. (#284)
+  not even before the hero is laid out, resizing does nothing until then, and a press on the pause
+  button before then is kept. Review found the race. The page is now generated from a product-page
+  template shared by the family's faces, filled with Matrix Time's values, and is regenerated
+  rather than edited by hand (`docs/development.md`, *The product page*). (#284)
 
 ## 1.3.1 -- 2026-12-18
 
