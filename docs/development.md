@@ -804,18 +804,37 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8000   # then http://12
 * **Images.** `docs/img/` holds the store images the page shows, committed as plain files, not Git
   LFS objects: Pages serves no LFS content, so a pointer would publish as a broken image.
   `.gitattributes` names its LFS files one by one, so a file added there stays plain unless a pattern
-  is added that matches it. The nine PNGs are byte-identical copies of the store's; the two heroes,
-  `MatrixTimeHero-small.webp` and `MatrixTimePremiumHero-small.webp`, are WebP at quality 85, made
-  from the store's `-small.png` heroes with `cwebp` (libwebp 1.6.0; `brew install webp`), about a
-  tenth of the PNGs' size. After a store image changes, copy or convert it again and check that
+  is added that matches it. The nine `MatrixTime*.png` are byte-identical copies of the store's;
+  the two heroes, `MatrixTimeHero-small.webp` and `MatrixTimePremiumHero-small.webp`, are WebP at
+  quality 85, made from the store's `-small.png` heroes with `cwebp` (libwebp 1.6.0; `brew install
+  webp`), about a tenth of the PNGs' size. After a store image changes, copy or convert it again and check that
   every file is an image, not a pointer:
 
   ```sh
   git lfs pull
-  for f in docs/img/*.png; do cp store/*/graphics/"$(basename "$f")" "$f"; done
+  for f in docs/img/MatrixTime*.png; do cp store/*/graphics/"$(basename "$f")" "$f"; done
   cwebp -q 85 store/lite/graphics/MatrixTimeHero-small.png -o docs/img/MatrixTimeHero-small.webp
   cwebp -q 85 store/premium/graphics/MatrixTimePremiumHero-small.png -o docs/img/MatrixTimePremiumHero-small.webp
-  file docs/img/*   # each one "PNG image data" or "Web/P image", none "ASCII text"
+  file docs/img/*   # each one "PNG image data", "Web/P image" or "JPEG image data", none "ASCII text"
+  ```
+
+* **Link preview.** The head carries the tags a chat app or a social site reads when the page's link
+  is shared: `og:type`, `og:site_name`, `og:title`, `og:description` (the page's description),
+  `og:url`, `og:image` with its type, size and alt text, `twitter:card` (`summary_large_image`, which
+  takes the rest from the `og:` tags) and a canonical link. `og:image` is an absolute URL, as the
+  crawlers want. The picture, `docs/img/og-preview.jpg`, is the page's own hero at 1200x630: a
+  capture of the live page with the rain paused and the clock at 10:10, the tagline, the buttons and
+  the rain controls hidden, the text group centred on its ink, saved as a JPEG at quality 88 (about
+  115 KB). Nothing regenerates it; after the hero changes, capture it again the same way.
+
+* **Favicon.** The face's launcher icon, Lite's, drawn natively at 32 and 180 px by the renderer
+  `make icons` uses, as `docs/img/favicon-32.png` (`rel="icon"`) and `docs/img/favicon-180.png`
+  (`rel="apple-touch-icon"`). Draw them with the Pillow `make icons` uses (12.1.0, as CI pins), from
+  the repository root, after `git lfs pull` (the renderer reads `resources/fonts/MatrixCodeNFI.ttf`):
+
+  ```sh
+  python3 -c 'import sys; sys.path.insert(0, "tools"); from launcher_icon import render
+  for n in (32, 180): render(n).save(f"docs/img/favicon-{n}.png", optimize=True)'
   ```
 
 * **Fonts.** `docs/fonts/` holds SUSE (400 and 600), SUSE Mono (400 and 800) and Noto Sans JP (500,
