@@ -3,9 +3,9 @@
 
 As a module, this is the renderer garmin-graphics-generator draws Lite's icons with.
 `make icons` runs the shared icons command with it (#78), and with LITE_ICONS from the
-Makefile, which names the README sentence the size table follows. The command writes
-resources-icon-<size>/, the fallback in resources/drawables/, the mapping block in
-monkey.jungle and that table. The launcher icon size is a per-device property, not a
+Makefile, which names docs/graphics.md and the sentence its size table follows. The
+command writes resources-icon-<size>/, the fallback in resources/drawables/, the mapping
+block in monkey.jungle and that table. The launcher icon size is a per-device property, not a
 per-family one, which is why the mapping is per product (#42). Premium's renderer,
 premium/tools/launcher_icon.py, draws its rain through this module and adds its star.
 

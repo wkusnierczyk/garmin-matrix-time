@@ -3,17 +3,17 @@
 
 Source of truth is resources/fonts/resolutions.json (reference resolution and
 target list) plus resources/fonts/fonts.xml (reference size, encoded in each
-.fnt filename). Everything else -- the generated resource directories, fonts.md,
-and the README size table and prose -- is derived, and must agree.
+.fnt filename). Everything else -- the generated resource directories, and the size
+tables and prose in docs/fonts.md -- is derived, and must agree.
 
 resources/fonts/charsets.json is a source of truth of its own: it decides which
 glyphs each generated font contains. The code that draws with those fonts carries
 its own copy of the charset, so the copies are compared here too.
 
 Premium's fonts have a configuration of their own, in premium/resources/fonts, and are
-checked the same way against premium/resources-<family>/ and premium/fonts.md (#32).
+checked the same way against premium/resources-<family>/ and their table in docs/fonts.md (#32).
 
-The README is descriptive, not prescriptive: this script derives expected values
+docs/fonts.md is descriptive, not prescriptive: this script derives expected values
 from the config and asserts the derived artifacts conform, never the reverse.
 """
 import hashlib
@@ -300,17 +300,163 @@ def check_table(rows, label, sizes=None, strokes=None):
            + (f" (wrong {mislabelled})" if mislabelled else ""))
 
 
-fonts_md = open('fonts.md').read()
-rd = open('README.md').read()
-check_table(table_rows(fonts_md, '# Font sizes by resolution'), 'fonts.md table')
-check_table(table_rows(rd, 'The table below lists all font sizes'), 'README table')
+# The size tables live in docs/fonts.md only, one under each edition's heading. They are
+# generated output of garmin-font-scaler, written there by tools/font-tables.py, which
+# also compares them with the scaler's own output (--check). This script needs no scaler
+# and runs in CI, so it rebuilds each table from the configuration the way the scaler
+# 0.3.0 writes it -- header, every column of every row, row order, padding -- and
+# requires the page's table to be that, line for line. Any drift fails here: a size, a
+# stroke, a font or element name, a header, a missing, extra or duplicated row.
+rd = open('docs/fonts.md').read()
+SCALER_HEADERS = ['Resolution', 'Shape', 'Element', 'Font', 'Size']
 
-# and the two derived documents must agree with each other
-fm_lines = [l for l in fonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
-            if l.startswith('|')]
-m = re.search(r'\| Resolution \|.*?(?=\n\n)', rd, re.S)
-ok(m is not None and [l for l in m.group(0).splitlines() if l.startswith('|')] == fm_lines,
-   "README size table is byte-identical to generated fonts.md")
+
+def font_text(stem, hollow):
+    """The scaler's Font column: the typeface's stem, its suffixes lower-cased, ", hollow"."""
+    parts = stem.split('-')
+    return ' '.join([parts[0]] + [part.lower() for part in parts[1:]]) + (', hollow' if hollow else '')
+
+
+def screen_configs():
+    """The screens the scaler's tables list, in its order: the reference, then each target
+    not seen yet, by shape and resolution (_generate_markdown_report)."""
+    configs, seen = [(rw, rh, ref['shape'])], {(rw, rh, ref['shape'])}
+    for target in targets:
+        if target not in seen:
+            configs.append(target)
+            seen.add(target)
+    return configs
+
+
+def format_table(headers, rows, left):
+    """The scaler's _write_formatted_table: centred headers, padded cells, one alignment row."""
+    widths = [max([len(head), 3] + [len(row[i]) for row in rows]) for i, head in enumerate(headers)]
+    lines = ['| ' + ' | '.join(f'{head:^{w}}' for head, w in zip(headers, widths)) + ' |',
+             '| ' + ' | '.join((':' + '-' * (w - 1)) if l else ('-' * (w - 1) + ':')
+                                for l, w in zip(left, widths)) + ' |']
+    for row in rows:
+        lines.append('| ' + ' | '.join(f'{cell:<{w}}' if l else f'{cell:>{w}}'
+                                       for cell, l, w in zip(row, left, widths)) + ' |')
+    return lines
+
+
+def scaler_table(sizes, strokes):
+    """The lines garmin-font-scaler writes under "# Font sizes by resolution" for this config."""
+    headers = SCALER_HEADERS + (['Stroke'] if strokes else [])
+    rows = []
+    for (w, h, shape) in screen_configs():
+        for fid, (stem, _) in sizes.items():
+            data = [f'{w} x {h}', shape, humanize(fid), font_text(stem, fid in strokes),
+                    str(expected(fid, w, h, sizes)[1])]
+            if strokes:
+                data.append(stroke_text(expected_stroke(strokes[fid], w, h)) if fid in strokes else '')
+            rows.append((w * h, data[2], data))
+    rows.sort(key=lambda row: (row[0], row[1]))
+    left = [False, True, True, True, False] + ([False] if strokes else [])
+    return headers, format_table(headers, [data for _, _, data in rows], left)
+
+
+def scaler_matrix(sizes, strokes):
+    """The lines garmin-font-scaler writes under "# Font sizes by element": a row per font,
+    in fonts.xml's order, a column per screen; a hollow font's Font ends in its reference stroke."""
+    configs = screen_configs()
+    headers = ['Element', 'Font'] + [f'{shape}<br/>{w}x{h}' for (w, h, shape) in configs]
+    rows = []
+    for fid, (stem, _) in sizes.items():
+        font = font_text(stem, fid in strokes)
+        if fid in strokes:
+            font += ' ' + stroke_text(strokes[fid])
+        rows.append([humanize(fid), font] + [str(expected(fid, w, h, sizes)[1]) for (w, h, _) in configs])
+    return headers, format_table(headers, rows, [True, True] + [False] * len(configs))
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip('|').split('|')]
+
+
+def table_at(section, first_header):
+    """The table in `section` whose header's first cell is `first_header`, as lines."""
+    lines = section.split('\n')
+    starts = [i for i, line in enumerate(lines) if line.startswith('|') and cells(line)[0] == first_header
+              and (i == 0 or not lines[i - 1].startswith('|'))]
+    if len(starts) != 1:
+        return None
+    end = starts[0]
+    while end < len(lines) and lines[end].startswith('|'):
+        end += 1
+    return lines[starts[0]:end]
+
+
+def first_difference(got, want):
+    return next(i for i in range(max(len(got), len(want))) if got[i:i + 1] != want[i:i + 1]) + 1
+
+
+def check_layout(section, label, sizes=None, strokes=None):
+    """The by-resolution table under a heading is, line for line, the one the scaler writes."""
+    sizes = sizes or refsize
+    strokes = strokes or {}
+    got = table_at(section, 'Resolution')
+    if got is None:
+        ok(False, f"{label}: one table starting with a Resolution column"); return
+    headers, want = scaler_table(sizes, strokes)
+    got_headers = cells(got[0])
+    ok(got_headers == headers, f"{label}: the header is exactly {' | '.join(headers)}"
+       + ('' if got_headers == headers else f" (not {' | '.join(got_headers)})"))
+    short = [line for line in got[2:] if len(cells(line)) < len(headers)]
+    ok(not short, f"{label}: every row has a cell for each of the {len(headers)} columns"
+       + (f" (short: {short[:2]})" if short else ""))
+    rows = [cells(line) for line in got[2:] if len(cells(line)) >= len(headers)]
+    keys = [tuple(row[:3]) for row in rows]
+    dups = sorted({key for key in keys if keys.count(key) > 1})
+    ok(not dups, f"{label}: no resolution and element appears twice"
+       + (f" (twice: {dups[:3]})" if dups else ""))
+    want_font = {(f'{w} x {h}', shape, humanize(fid)): font_text(stem, fid in strokes)
+                 for (w, h, shape) in targets for fid, (stem, _) in sizes.items()}
+    bad_font = sorted({(tuple(row[:3]), row[3]) for row in rows
+                       if want_font.get(tuple(row[:3])) not in (None, row[3])})
+    ok(not bad_font, f"{label}: every font name is the configured typeface's"
+       + (f" (wrong {bad_font[:3]})" if bad_font else ""))
+    ok(got == want, f"{label}: line for line the table garmin-font-scaler writes for the configuration"
+       + ('' if got == want else f" (first difference at table line {first_difference(got, want)})"))
+
+
+def check_matrix(section, label, sizes=None, strokes=None):
+    """The by-element table under a heading is, line for line, the one the scaler writes."""
+    sizes = sizes or refsize
+    strokes = strokes or {}
+    got = table_at(section, 'Element')
+    if got is None:
+        ok(False, f"{label}: one table starting with an Element column"); return
+    headers, want = scaler_matrix(sizes, strokes)
+    got_headers = cells(got[0])
+    ok(got_headers == headers, f"{label}: the header is exactly {' | '.join(headers)}"
+       + ('' if got_headers == headers else f" (not {' | '.join(got_headers)})"))
+    short = [line for line in got[2:] if len(cells(line)) < len(headers)]
+    ok(not short, f"{label}: every row has a cell for each of the {len(headers)} columns"
+       + (f" (short: {short[:2]})" if short else ""))
+    elements = [cells(line)[0] for line in got[2:]]
+    dups = sorted({e for e in elements if elements.count(e) > 1})
+    ok(not dups, f"{label}: no element appears twice" + (f" (twice: {dups})" if dups else ""))
+    ok(got == want, f"{label}: line for line the table garmin-font-scaler writes for the configuration"
+       + ('' if got == want else f" (first difference at table line {first_difference(got, want)})"))
+
+
+def edition_table(heading, first_header='Resolution'):
+    """The text of `heading`'s section of docs/fonts.md, if it holds exactly one generated table."""
+    lines = rd.split('\n')
+    ok(lines.count(heading) == 1, f'docs/fonts.md has one "{heading}" heading')
+    if heading not in lines:
+        return ''
+    body = rd.split('\n' + heading + '\n', 1)[1].split('\n## ', 1)[0]
+    ok(table_at(body, first_header) is not None,
+       f'docs/fonts.md has one generated table under "{heading}"')
+    return body
+
+
+lite_section = edition_table("## Lite's sizes")
+check_table(table_rows(lite_section, '| Resolution |'), 'docs/fonts.md Lite table')
+check_layout(lite_section, 'docs/fonts.md Lite table')
+check_matrix(edition_table("## Lite's sizes by element", 'Element'), 'docs/fonts.md Lite by-element table')
 
 # the prose must state the reference -- anchored to the sentence, not a document-wide
 # substring, which the size table would otherwise satisfy by coincidence
@@ -318,9 +464,9 @@ ok(m is not None and [l for l in m.group(0).splitlines() if l.startswith('|')] =
 paragraphs = [' '.join(b.split()) for b in re.split(r'\n\s*\n', rd)]
 prose = [b for b in paragraphs if 'reference resolution' in b.lower()]
 ok(bool(prose) and any(re.search(rf'\b{rw}\s*x\s*{rh}\b', b) for b in prose),
-   f"README prose names the reference resolution {rw}x{rh} where it discusses the reference")
+   f"docs/fonts.md prose names the reference resolution {rw}x{rh} where it discusses the reference")
 ok(bool(prose) and any('resolutions.json' in b for b in prose),
-   "README prose cites resolutions.json as the source of truth")
+   "docs/fonts.md prose cites resolutions.json as the source of truth")
 
 # ----------------------------------------------------------------------- Premium
 # Premium's fonts have a configuration of their own, in premium/resources/fonts, which
@@ -571,16 +717,13 @@ ok(not overhang and examined == want_examined,
    f"leaves the aligned box, in all {len(targets)} families ({examined} of {want_examined} fonts)"
    + (f" (not {overhang[:3]})" if overhang else ""))
 
-# Premium's size table is generated like Lite's -- garmin-font-scaler --project-dir
-# premium --table fonts.md writes premium/fonts.md -- and the README copies it.
-pfonts_md = open('premium/fonts.md').read()
-check_table(table_rows(pfonts_md, '# Font sizes by resolution'), 'premium/fonts.md table', psize, pstroke)
-check_table(table_rows(rd, 'The Premium time sizes'), 'README Premium table', psize, pstroke)
-pm_lines = [l for l in pfonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
-            if l.startswith('|')]
-m = re.search(r'The Premium time sizes.*?(\| Resolution \|.*?)(?=\n\n)', rd, re.S)
-ok(m is not None and [l for l in m.group(1).splitlines() if l.startswith('|')] == pm_lines,
-   "README Premium size table is byte-identical to generated premium/fonts.md")
+# Premium's size table is generated like Lite's, by garmin-font-scaler --project-dir
+# premium, and written under its own heading in docs/fonts.md by tools/font-tables.py.
+premium_section = edition_table("## Premium's sizes")
+check_table(table_rows(premium_section, '| Resolution |'), 'docs/fonts.md Premium table', psize, pstroke)
+check_layout(premium_section, 'docs/fonts.md Premium table', psize, pstroke)
+check_matrix(edition_table("## Premium's sizes by element", 'Element'), 'docs/fonts.md Premium by-element table',
+             psize, pstroke)
 
 print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
 sys.exit(1 if fail else 0)

@@ -91,6 +91,6 @@ done
 
 if [ $status -ne 0 ]; then
     echo
-    echo "A Premium-only change reached Lite. Lite is frozen; see \"Editions\" in README.md."
+    echo "A Premium-only change reached Lite. Lite is frozen; see \"Editions in the build\" in docs/development.md."
 fi
 exit $status
