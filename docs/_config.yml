@@ -1,0 +1,5 @@
+# GitHub Pages builds docs/ with Jekyll. The site is the product page alone: index.html with its
+# fonts/ and img/. The detail pages beside it (face.md, settings.md and the rest) are for reading on
+# GitHub, so Jekyll leaves every Markdown file out of the site.
+exclude:
+  - "*.md"

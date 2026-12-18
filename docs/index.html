@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matrix Time</title>
+<meta name="description" content="Matrix Time, a Garmin Connect IQ watch face: the time over the digital rain. Free Lite and paid Premium editions, for AMOLED watches.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%23000'/%3E%3Ctext x='16' y='23' font-size='20' font-family='monospace' text-anchor='middle' fill='%2300FF2B'%3E%EF%BD%B1%3C/text%3E%3C/svg%3E">
+<style>
+/* Fonts, bundled in fonts/ (OFL, licences beside them): SUSE and SUSE Mono, the face's own typeface
+   family (the watch draws the time in SUSE Mono), and Noto Sans JP only for the 26 halfwidth
+   katakana of the rain. Static instances of the upstream variable fonts, SUSE's subset to Latin and
+   Noto Sans JP's to those 26 glyphs. */
+@font-face { font-family: "SUSE"; font-weight: 400; font-display: swap; src: url(fonts/SUSE-400.woff2) format("woff2"); }
+@font-face { font-family: "SUSE"; font-weight: 600; font-display: swap; src: url(fonts/SUSE-600.woff2) format("woff2"); }
+@font-face { font-family: "SUSE Mono"; font-weight: 400; font-display: swap; src: url(fonts/SUSEMono-400.woff2) format("woff2"); }
+@font-face { font-family: "SUSE Mono"; font-weight: 800; font-display: swap; src: url(fonts/SUSEMono-800.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans JP"; font-weight: 500; font-display: swap; src: url(fonts/NotoSansJP-500-katakana.woff2) format("woff2"); unicode-range: U+FF66-FF7F; }
+
+/* Every colour is a token. The rain and time greens are the face's own: MATRIX_COLOR 0x00FF2B and
+   Graphics.COLOR_GREEN 0x00FF00 (source/Matrix.mc); the swatches are Premium's TimeColor and
+   RainColor values. The page is dark by design: it is the face's screen. */
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #050c07;
+  --surface-2: #0a160d;
+  --line: #143a1d;
+  --line-strong: #1f6b31;
+  --ink: #d6f5dc;
+  --ink-muted: #7fa888;
+  --ink-faint: #4d6b54;
+  --rain: #00ff2b;
+  --rain-rgb: 0, 255, 43;
+  --time: #00ff00;
+  --time-aod: #00aa00;
+  --paper: #ffffff;
+  --paper-ink: #0b1a0f;
+  --paper-muted: #4a5a4e;
+  --paper-line: #e3ebe5;
+  --focus: #9dffb0;
+  --c-green: #00ff00;
+  --c-rain-green: #00ff2b;
+  --c-white: #ffffff;
+  --c-cyan: #00ffff;
+  --c-blue: #3399ff;
+  --c-amber: #ffbf00;
+  --c-orange: #ff8000;
+  --c-red: #ff0000;
+  --rain-opacity: 0.62;
+  --mono: "SUSE Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: "SUSE", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --kana: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  --wrap: 1080px;
+  --gutter: 16px;
+  --radius: 14px;
+}
+@media (min-width: 720px) { :root { --gutter: 32px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.6 var(--sans);
+  overflow-x: hidden;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--rain); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); }
+.mono { font-family: var(--mono); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: var(--gutter); top: 8px; z-index: 10; background: var(--bg); padding: 6px 10px; }
+
+/* ---- Hero: the rain, with the text on opaque black boxes, as the face draws its time ---- */
+.hero {
+  position: relative;
+  min-height: min(92svh, 820px);
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  isolation: isolate;
+}
+#rain {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: var(--rain-opacity);
+  z-index: -1;
+}
+.hero-inner {
+  padding-block: 72px 96px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+}
+.box { background: var(--bg); padding: 4px 10px; margin: 0; }
+.eyebrow {
+  font: 400 13px/1.4 var(--mono);
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.clock {
+  font: 400 clamp(64px, 17vw, 168px)/1 var(--mono);
+  color: var(--time);
+  white-space: pre;
+  padding: 6px 14px 10px;
+  font-variant-numeric: tabular-nums;
+}
+h1 {
+  font: 800 clamp(34px, 7vw, 64px)/1.05 var(--mono);
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.lede { max-width: 34em; font-size: 18px; color: var(--ink); padding: 8px 12px; }
+.lede em { font-style: normal; color: var(--rain); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.btn {
+  display: inline-flex; align-items: baseline; gap: 10px;
+  font: 600 16px/1 var(--mono);
+  padding: 14px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  border: 1px solid var(--rain);
+}
+.btn small { font: 400 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.btn-primary { background: var(--rain); color: var(--bg); }
+.btn-ghost { background: var(--bg); color: var(--rain); }
+.btn:hover { text-decoration: none; filter: brightness(1.12); }
+
+.rain-controls {
+  position: absolute; right: var(--gutter); bottom: 16px;
+  display: flex; gap: 8px;
+}
+.chip {
+  font: 400 12px/1 var(--mono);
+  color: var(--ink-muted);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { color: var(--rain); border-color: var(--rain); }
+
+/* ---- Navigation ---- */
+nav.toc {
+  position: sticky; top: 0; z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+nav.toc ul {
+  list-style: none; margin: 0 auto; padding: 0 var(--gutter);
+  max-width: var(--wrap);
+  display: flex; gap: 4px 20px; flex-wrap: wrap;
+  font: 400 14px/1 var(--mono);
+}
+nav.toc a { display: inline-block; padding: 14px 0; color: var(--ink-muted); text-decoration: none; }
+nav.toc a:hover { color: var(--rain); }
+nav.toc a::before { content: "> "; color: var(--ink-faint); }
+
+/* ---- Sections ---- */
+section { padding: 72px 0; }
+section + section { border-top: 1px solid var(--line); }
+h2 {
+  font: 800 clamp(26px, 4.4vw, 38px)/1.15 var(--mono);
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.kicker { font: 400 13px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--rain); margin: 0 0 10px; }
+.section-lede { color: var(--ink-muted); max-width: 40em; margin: 0 0 36px; }
+
+/* What it is: four short points beside the screen itself */
+.about {
+  display: grid; gap: 40px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+@media (min-width: 820px) { .about { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.points { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.points li { padding-left: 18px; border-left: 2px solid var(--line-strong); }
+.points b { display: block; font: 600 16px/1.3 var(--mono); color: var(--ink); margin-bottom: 4px; }
+.points span { color: var(--ink-muted); }
+.screen {
+  margin: 0; justify-self: center;
+  width: min(100%, 360px);
+}
+.screen img {
+  width: 100%; aspect-ratio: 1; border-radius: 50%;
+  box-shadow: 0 0 0 10px var(--surface-2), 0 0 0 11px var(--line-strong), 0 0 80px rgba(var(--rain-rgb), .12);
+}
+.screen figcaption { margin-top: 26px; text-align: center; font: 400 13px/1.4 var(--mono); color: var(--ink-faint); }
+
+/* Editions */
+.editions {
+  display: grid; gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 880px) { .editions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.edition {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.edition.premium { border-color: var(--line-strong); }
+.edition .photo { margin: 0; background: var(--paper); }
+.edition .body { padding: 24px 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+.edition h3 { font: 800 26px/1.1 var(--mono); margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.price {
+  font: 400 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase;
+  padding: 6px 9px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink-muted);
+}
+.premium .price { color: var(--bg); background: var(--rain); border-color: var(--rain); }
+.edition p { margin: 0; color: var(--ink-muted); }
+.edition p strong { color: var(--ink); font-weight: 600; }
+.adds { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.adds li {
+  display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr); gap: 4px 14px;
+  padding: 10px 0; border-bottom: 1px solid var(--line);
+  font-size: 15px; line-height: 1.45;
+}
+.adds li b { font: 600 14px/1.45 var(--mono); color: var(--ink); }
+.adds li span { color: var(--ink-muted); }
+@media (max-width: 460px) { .adds li { grid-template-columns: minmax(0, 1fr); } }
+.sw { display: inline-block; width: .8em; height: .8em; border-radius: 50%; vertical-align: -0.05em; margin-right: 1px; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+.sw.grad-wg { background: linear-gradient(135deg, var(--c-white), var(--c-rain-green)); }
+.sw.grad-gt { background: linear-gradient(135deg, var(--c-rain-green), var(--c-cyan)); }
+.edition .btn { align-self: flex-start; margin-top: 4px; }
+.note { font-size: 14px; color: var(--ink-faint) !important; }
+
+/* On the wrist: a paper band, so the store pictures' white ground runs to the edges */
+.shelf { background: var(--paper); color: var(--paper-ink); border-top: 0 !important; }
+.shelf h2 { color: var(--paper-ink); }
+.shelf .kicker { color: #00801a; }
+.shelf .section-lede { color: var(--paper-muted); }
+.gallery {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 18px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 640px) { .gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; max-width: 200px; margin: 0 auto; }
+.gallery figcaption { text-align: center; font: 400 13px/1.35 var(--mono); color: var(--paper-muted); margin-top: 6px; }
+.gallery figcaption b { display: block; color: var(--paper-ink); font-weight: 600; }
+
+/* Devices: one line */
+.devices { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: baseline; }
+.devices p { margin: 0; flex: 1 1 28em; color: var(--ink-muted); }
+.devices p strong { color: var(--ink); font-weight: 600; }
+.badge { font: 600 13px/1 var(--mono); color: var(--rain); border: 1px solid var(--rain); padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 40px;
+  font: 400 14px/1.6 var(--mono);
+  color: var(--ink-faint);
+}
+footer .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; }
+footer a { color: var(--ink-muted); }
+footer a:hover { color: var(--rain); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="wrap hero-inner">
+    <p class="box eyebrow">Garmin Connect IQ watch face</p>
+    <!-- The visitor's own time, set as Lite sets it: the hour padded to two cells, so the
+         monospace time never shifts (" 9:41"). -->
+    <div class="box clock" id="clock" role="img" aria-label="The current time, as Matrix Time shows it"> 9:41</div>
+    <h1 class="box">Matrix Time</h1>
+    <p class="box lede">A minimalist, elegant, nerdy, typography-focused watch face: the current time, and behind it <em>the digital rain</em>. Nothing else on the screen.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853">Get Lite <small>free</small></a>
+      <a class="btn btn-ghost" href="https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6">Get Premium <small>paid</small></a>
+    </div>
+  </div>
+  <div class="rain-controls">
+    <button class="chip" id="pace" type="button" aria-pressed="false" title="Step the rain once a second, as the watch does">Watch pace</button>
+    <button class="chip" id="toggle" type="button" aria-pressed="false">Pause rain</button>
+  </div>
+</header>
+
+<nav class="toc" aria-label="On this page">
+  <ul>
+    <li><a href="#face">The face</a></li>
+    <li><a href="#editions">Editions</a></li>
+    <li><a href="#wrist">On the wrist</a></li>
+    <li><a href="#devices">Devices</a></li>
+    <li><a href="https://github.com/wkusnierczyk/garmin-matrix-time">Source</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+<section id="face" aria-labelledby="face-h">
+  <div class="wrap about">
+    <div>
+      <p class="kicker">The face</p>
+      <h2 id="face-h">Time over rain</h2>
+      <p class="section-lede">Matrix Time draws the current time as digits, with digital rain falling behind it. That is the whole face, on purpose.</p>
+      <ul class="points">
+        <li><b>Letters only</b><span>The rain is drawn from <span class="mono">a</span>–<span class="mono">z</span>, which the Matrix Code NFI font turns into halfwidth katakana. The time is the only number on the screen.</span></li>
+        <li><b>Stepped, not smooth</b><span>A watch face gets about one frame a second while the watch is awake, so each column of rain falls one glyph at a time.</span></li>
+        <li><b>A different start each time</b><span>The rain is seeded from the time and how long the watch has been on, so two watches side by side never fall in step.</span></li>
+        <li><b>Always-on, burn-in safe</b><span>In always-on the rain is left out: the time alone, moved to a new corner of a small square every minute, well inside Garmin's burn-in limits. Raise the wrist and the rain comes back.</span></li>
+      </ul>
+    </div>
+    <figure class="screen">
+      <img src="img/MatrixTimeCapture.png" width="416" height="416" alt="The Lite face on a round 416 by 416 screen: green katakana rain, and the time 9:11 in green on a black box at the centre">
+      <figcaption>Lite on a 416&times;416 screen</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="editions" aria-labelledby="editions-h">
+  <div class="wrap">
+    <p class="kicker">Editions</p>
+    <h2 id="editions-h">Get Lite for free, customize the paid Premium</h2>
+    <p class="section-lede">Two apps in the Connect IQ store, from one source tree. Premium keeps everything in Lite and installs alongside it, not over it.</p>
+    <div class="editions">
+
+      <article class="edition" id="lite" aria-labelledby="lite-h">
+        <figure class="photo"><img src="img/MatrixTimeHero-small.png" width="900" height="450" alt="Five Garmin watches showing Matrix Time Lite: green rain with a small green time, and one in always-on showing the time alone"></figure>
+        <div class="body">
+          <h3 id="lite-h">Lite <span class="price">Free</span></h3>
+          <p>The digital rain in green, with a small green time on an opaque black box that keeps the rain out of the time field. In always-on, the time alone, twice the size and dimmed.</p>
+          <p><strong>No settings:</strong> Lite is the face exactly as designed.</p>
+          <a class="btn btn-ghost" href="https://apps.garmin.com/apps/71aed235-c2f2-4b33-b29f-836e83497853">Get Lite <small>Connect IQ</small></a>
+        </div>
+      </article>
+
+      <article class="edition premium" id="premium" aria-labelledby="premium-h">
+        <figure class="photo"><img src="img/MatrixTimePremiumHero-small.png" width="900" height="450" alt="Five Garmin watches showing Matrix Time Premium in different looks: white on green, orange on red, a hollow cyan time on blue, a hollow time on green, and a large green always-on time"></figure>
+        <div class="body">
+          <h3 id="premium-h">Premium <span class="price">Paid</span></h3>
+          <p>Everything in Lite, plus:</p>
+          <ul class="adds">
+            <li><b>Time size</b><span>Seven sizes, from Lite's own up to four times it, about 80% of the screen</span></li>
+            <li><b>Time style</b><span>Filled or hollow, with no box: the rain falls up to the digits, or through a hollow time</span></li>
+            <li><b>Bolder time</b><span>The same typeface as Lite, SUSE Mono, at a heavier weight</span></li>
+            <li><b>Time alignment</b><span>Left, centre or right, with a margin that follows a round screen's edge</span></li>
+            <li><b>Time colour</b><span><i class="sw" style="background:var(--c-green)"></i> <i class="sw" style="background:var(--c-white)"></i> <i class="sw" style="background:var(--c-cyan)"></i> <i class="sw" style="background:var(--c-amber)"></i> <i class="sw" style="background:var(--c-orange)"></i> <i class="sw" style="background:var(--c-red)"></i> green, white, cyan, amber, orange or red</span></li>
+            <li><b>Rain colour</b><span><i class="sw" style="background:var(--c-rain-green)"></i> <i class="sw" style="background:var(--c-cyan)"></i> <i class="sw" style="background:var(--c-blue)"></i> <i class="sw" style="background:var(--c-amber)"></i> <i class="sw" style="background:var(--c-orange)"></i> <i class="sw" style="background:var(--c-red)"></i> <i class="sw" style="background:var(--c-white)"></i> <i class="sw grad-wg"></i> <i class="sw grad-gt"></i> seven colours, or a gradient: white to green, green to teal</span></li>
+            <li><b>Trail length</b><span>The rain fades over 25%, 50% or 75% of the screen; a shorter trail saves battery</span></li>
+            <li><b>Always-on</b><span>A larger, bolder time than Lite's, at three brightness levels</span></li>
+            <li><b>Date</b><span>Today's date under the time, in the time colour</span></li>
+            <li><b>Presets</b><span>Five slots that save a look; Green, Red and Blue come ready to load</span></li>
+            <li><b>On the watch</b><span>Every setting changes from the face's Customize menu too, not only in the app</span></li>
+            <li><b>About</b><span>The version installed on the watch, so you can tell it has caught up with the store</span></li>
+          </ul>
+          <a class="btn btn-primary" href="https://apps.garmin.com/apps/4bd6b567-e204-4eac-8891-4be93eba6de6">Get Premium <small>Connect IQ</small></a>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section id="wrist" class="shelf" aria-labelledby="wrist-h">
+  <div class="wrap">
+    <p class="kicker">On the wrist</p>
+    <h2 id="wrist-h">Lite and Premium, side by side</h2>
+    <p class="section-lede">Screenshots from the store. On the watch the rain steps once a second.</p>
+    <ul class="gallery">
+      <li><figure><img src="img/MatrixTime4.png" width="200" height="275" loading="lazy" alt="Lite: green rain, small green time on a black box"><figcaption><b>Lite</b>The rain</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTime5.png" width="200" height="275" loading="lazy" alt="Lite always-on: the time alone, dimmed"><figcaption><b>Lite</b>Always-on</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium-default.png" width="200" height="275" loading="lazy" alt="Premium at its defaults: a larger, bolder green time with no box"><figcaption><b>Premium</b>Defaults</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium4.png" width="200" height="275" loading="lazy" alt="Premium: a hollow white time, the rain falling through it"><figcaption><b>Premium</b>Hollow time</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium-rainColor.png" width="200" height="275" loading="lazy" alt="Premium with orange rain"><figcaption><b>Premium</b>Orange rain</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium-date.png" width="200" height="275" loading="lazy" alt="Premium with the date under the time"><figcaption><b>Premium</b>The date</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium2.png" width="200" height="275" loading="lazy" alt="Premium's Red preset: a large orange time at the left over red rain"><figcaption><b>Premium</b>Red preset</figcaption></figure></li>
+      <li><figure><img src="img/MatrixTimePremium3.png" width="200" height="275" loading="lazy" alt="Premium's Blue preset: a hollow cyan time over blue rain"><figcaption><b>Premium</b>Blue preset</figcaption></figure></li>
+    </ul>
+  </div>
+</section>
+
+<section id="devices" aria-labelledby="devices-h">
+  <div class="wrap">
+    <p class="kicker">Devices</p>
+    <h2 id="devices-h">51 watches, all AMOLED</h2>
+    <div class="devices">
+      <p><strong>fēnix 8, 9 and E, epix 2, Forerunner, Venu, vivoactive, MARQ 2, D2, Descent, Approach and Instinct AMOLED models.</strong> AMOLED only, by design: the rain is a many-step colour fade that looks wrong on a 256-colour MIP screen. The store lists every model.</p>
+      <span class="badge">AMOLED only</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><a href="https://github.com/wkusnierczyk/garmin-matrix-time">wkusnierczyk/garmin-matrix-time</a> on GitHub · MIT License</span>
+    <span>One of a <a href="https://github.com/wkusnierczyk/garmin-watch-faces">collection of Garmin watch faces</a></span>
+  </div>
+</footer>
+
+<script>
+// The digital rain, ported from DigitalRain in source/Matrix.mc: a fixed grid, every column's
+// head moves down one row per step and wraps, each cell's shade is set by its distance behind
+// the head, fading linearly to black over half the rows (Lite's trail), and one random glyph
+// per column changes each step. The glyphs are U+FF66 to U+FF7F, what MatrixCodeNFI draws for
+// CHARSET = "a".."z".
+(() => {
+  const KANA = Array.from({ length: 26 }, (_, i) => String.fromCharCode(0xFF66 + i));
+  const canvas = document.getElementById("rain");
+  const ctx = canvas.getContext("2d");
+  const toggle = document.getElementById("toggle");
+  const paceBtn = document.getElementById("pace");
+  const css = getComputedStyle(document.documentElement);
+  const RGB = css.getPropertyValue("--rain-rgb").trim();
+  const KANA_FONT = css.getPropertyValue("--kana").trim();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const CALM_MS = 220, WATCH_MS = 1000;
+  let stepMs = CALM_MS;
+  let cols = 0, rows = 0, pitch = 0, rowH = 0, size = 0, w = 0, h = 0, dpr = 1;
+  let heads = [], trails = [], shades = [];
+  let timer = null, userPaused = false, visible = true, lastW = -1;
+  const rnd = n => Math.floor(Math.random() * n);
+
+  function layout() {
+    const r = canvas.getBoundingClientRect();
+    w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    size = w < 560 ? 15 : 18;
+    ctx.font = `500 ${size}px ${KANA_FONT}`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    // The pitch is the widest glyph in the set, so neighbours never touch (#84).
+    pitch = Math.ceil(Math.max(...KANA.map(k => ctx.measureText(k).width)) * 1.35);
+    rowH = Math.ceil(size * 1.3);
+    cols = Math.ceil(w / pitch); rows = Math.ceil(h / rowH);
+    heads = Array.from({ length: cols }, () => rnd(rows));
+    trails = Array.from({ length: cols }, () => Array.from({ length: rows }, () => KANA[rnd(26)]));
+    const steps = Math.max(1, Math.floor(rows / 2));
+    shades = Array.from({ length: rows }, (_, d) => Math.max(0, steps - d) / steps);
+    lastW = w;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    const x0 = (w - cols * pitch) / 2 + pitch / 2, y0 = rowH / 2;
+    for (let d = 0; d < rows; d++) {
+      const a = shades[d];
+      if (a === 0) continue;               // the rest of the ring is black: skip the band
+      ctx.fillStyle = `rgba(${RGB}, ${a.toFixed(3)})`;
+      for (let i = 0; i < cols; i++) {
+        let j = heads[i] - d; if (j < 0) j += rows;
+        ctx.fillText(trails[i][j], x0 + i * pitch, y0 + j * rowH);
+      }
+    }
+  }
+
+  function step() {
+    for (let i = 0; i < cols; i++) {
+      heads[i] = heads[i] + 1 === rows ? 0 : heads[i] + 1;
+      trails[i][rnd(rows)] = KANA[rnd(26)];
+    }
+  }
+
+  function tick() { draw(); step(); }
+  const running = () => timer !== null;
+  function start() { if (!running()) timer = setInterval(tick, stepMs); }
+  function stop() { clearInterval(timer); timer = null; }
+  function sync() {
+    const want = !userPaused && visible && !document.hidden;
+    if (want) start(); else stop();
+    toggle.textContent = userPaused ? "Play rain" : "Pause rain";
+    toggle.setAttribute("aria-pressed", String(userPaused));
+  }
+
+  toggle.addEventListener("click", () => { userPaused = !userPaused; sync(); });
+  paceBtn.addEventListener("click", () => {
+    const watch = stepMs === CALM_MS;
+    stepMs = watch ? WATCH_MS : CALM_MS;
+    paceBtn.setAttribute("aria-pressed", String(watch));
+    if (running()) { stop(); start(); }
+  });
+  document.addEventListener("visibilitychange", sync);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(canvas);
+  let rt;
+  addEventListener("resize", () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      // Only a width change re-lays the grid; a phone's toolbar moving the height does not.
+      if (Math.round(canvas.getBoundingClientRect().width) !== lastW) { layout(); draw(); }
+    }, 150);
+  });
+
+  function boot() {
+    layout();
+    // Reduced motion: one still frame, and the rain plays only when asked.
+    userPaused = reduce.matches;
+    draw();
+    sync();
+  }
+  (document.fonts && document.fonts.load ? document.fonts.load(`500 18px ${KANA_FONT}`, KANA.join("")) : Promise.resolve())
+    .catch(() => {}).then(boot);
+})();
+
+// The clock: the visitor's time, in their 12- or 24-hour habit, with Lite's padded hour.
+(() => {
+  const el = document.getElementById("clock");
+  const cycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+  const twelve = cycle === "h11" || cycle === "h12";
+  function render() {
+    const now = new Date();
+    let hr = now.getHours();
+    if (twelve) { hr = hr % 12; if (hr === 0) hr = 12; }
+    const text = String(hr).padStart(2, " ") + ":" + String(now.getMinutes()).padStart(2, "0");
+    if (el.textContent !== text) el.textContent = text;
+    setTimeout(render, 1000 - (Date.now() % 1000) + 5);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
