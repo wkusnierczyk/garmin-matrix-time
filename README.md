@@ -24,6 +24,13 @@ In the Garmin Connect IQ store, on the web or in the Connect IQ app: [Matrix Tim
 >
 > All feedback is wholeheartedly welcome.
 
+## Contents
+
+- [Editions](#editions)
+- [Devices](#devices)
+- [Build](#build)
+- [More](#more)
+
 ## Editions
 
 Two apps, built from this one source tree, that install side by side. Lite is free and takes defect
@@ -65,7 +72,8 @@ three, the tests and the releases are in [Development](docs/development.md).
 ## More
 
 - [Product page](https://wkusnierczyk.github.io/garmin-matrix-time/): the face at a glance.
-- [Settings](docs/settings.md): how the face draws, every Premium setting, the presets and About.
+- [The face](docs/face.md): how it draws the rain and the time, always-on within the burn-in limits, and sleep mode.
+- [Settings](docs/settings.md): what each edition shows, every Premium setting, the presets and About.
 - [Devices](docs/devices.md): every supported watch, by screen, and why MIP screens are left out.
 - [Fonts](docs/fonts.md): the typefaces, and their sizes on every screen, for each edition.
 - [Graphics](docs/graphics.md): the launcher icons, the store covers, the store and README images, and the hero.

@@ -20,12 +20,14 @@ each change is recorded in full.
 No user-visible effect on either watch face:
 
 * The README is the face's front page: the badges in three labelled lines (source, Lite, Premium),
-  the two editions side by side, the devices in a line, the build in three commands, and links to
-  the detail, which moved verbatim to pages under `docs/`: `settings.md` (how the face draws and
-  every setting), `devices.md` (new: the 51 watches by screen, and why the face is AMOLED-only),
-  `fonts.md`, `graphics.md`, `development.md` and `upstream.md`. `make check-fonts` reads the size
-  tables in `docs/fonts.md` and `make check-icons` the icon table in `docs/graphics.md`; `fonts.md`
-  stays at the root as the font scaler's output. (#274)
+  a short table of contents, the two editions side by side, the devices in a line, the build in
+  three commands, and links to the detail, which moved verbatim to pages under `docs/`: `face.md`
+  (how the face draws, and the always-on burn-in figures), `settings.md`, `devices.md` (new: the 51
+  watches by screen, and why the face is AMOLED-only), `fonts.md`, `graphics.md`, `development.md`
+  and `upstream.md`. The font size tables live in `docs/fonts.md` only: the root `fonts.md` and
+  `premium/fonts.md` are gone, `tools/font-tables.py` writes the scaler's tables there, and
+  `make check-fonts` checks them there. `make check-icons` reads the icon table in
+  `docs/graphics.md`. (#274)
 
 ## 1.2.1 -- 2026-12-18
 

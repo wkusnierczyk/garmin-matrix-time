@@ -3,15 +3,15 @@
 
 Source of truth is resources/fonts/resolutions.json (reference resolution and
 target list) plus resources/fonts/fonts.xml (reference size, encoded in each
-.fnt filename). Everything else -- the generated resource directories, fonts.md,
-and the size table and prose in docs/fonts.md -- is derived, and must agree.
+.fnt filename). Everything else -- the generated resource directories, and the size
+tables and prose in docs/fonts.md -- is derived, and must agree.
 
 resources/fonts/charsets.json is a source of truth of its own: it decides which
 glyphs each generated font contains. The code that draws with those fonts carries
 its own copy of the charset, so the copies are compared here too.
 
 Premium's fonts have a configuration of their own, in premium/resources/fonts, and are
-checked the same way against premium/resources-<family>/ and premium/fonts.md (#32).
+checked the same way against premium/resources-<family>/ and their table in docs/fonts.md (#32).
 
 docs/fonts.md is descriptive, not prescriptive: this script derives expected values
 from the config and asserts the derived artifacts conform, never the reverse.
@@ -300,17 +300,27 @@ def check_table(rows, label, sizes=None, strokes=None):
            + (f" (wrong {mislabelled})" if mislabelled else ""))
 
 
-fonts_md = open('fonts.md').read()
+# The size tables live in docs/fonts.md only, one under each edition's heading. They are
+# generated output of garmin-font-scaler, written there by tools/font-tables.py, which
+# also checks them byte for byte against the scaler (--check). This script needs no
+# scaler: it checks every row against the sizes and strokes the configuration gives.
 rd = open('docs/fonts.md').read()
-check_table(table_rows(fonts_md, '# Font sizes by resolution'), 'fonts.md table')
-check_table(table_rows(rd, 'The table below lists all font sizes'), 'docs/fonts.md table')
 
-# and the two derived documents must agree with each other
-fm_lines = [l for l in fonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
-            if l.startswith('|')]
-m = re.search(r'\| Resolution \|.*?(?=\n\n)', rd, re.S)
-ok(m is not None and [l for l in m.group(0).splitlines() if l.startswith('|')] == fm_lines,
-   "docs/fonts.md size table is byte-identical to generated fonts.md")
+
+def edition_table(heading):
+    """The text of `heading`'s section of docs/fonts.md, if it holds exactly one generated table."""
+    lines = rd.split('\n')
+    ok(lines.count(heading) == 1, f'docs/fonts.md has one "{heading}" heading')
+    if heading not in lines:
+        return ''
+    body = rd.split('\n' + heading + '\n', 1)[1].split('\n## ', 1)[0]
+    ok(body.count('\n| Resolution |') == 1,
+       f'docs/fonts.md has one generated size table under "{heading}"')
+    return body
+
+
+lite_section = edition_table("## Lite's sizes")
+check_table(table_rows(lite_section, '| Resolution |'), 'docs/fonts.md Lite table')
 
 # the prose must state the reference -- anchored to the sentence, not a document-wide
 # substring, which the size table would otherwise satisfy by coincidence
@@ -571,16 +581,10 @@ ok(not overhang and examined == want_examined,
    f"leaves the aligned box, in all {len(targets)} families ({examined} of {want_examined} fonts)"
    + (f" (not {overhang[:3]})" if overhang else ""))
 
-# Premium's size table is generated like Lite's -- garmin-font-scaler --project-dir
-# premium --table fonts.md writes premium/fonts.md -- and docs/fonts.md copies it.
-pfonts_md = open('premium/fonts.md').read()
-check_table(table_rows(pfonts_md, '# Font sizes by resolution'), 'premium/fonts.md table', psize, pstroke)
-check_table(table_rows(rd, 'The Premium time sizes'), 'docs/fonts.md Premium table', psize, pstroke)
-pm_lines = [l for l in pfonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
-            if l.startswith('|')]
-m = re.search(r'The Premium time sizes.*?(\| Resolution \|.*?)(?=\n\n)', rd, re.S)
-ok(m is not None and [l for l in m.group(1).splitlines() if l.startswith('|')] == pm_lines,
-   "docs/fonts.md Premium size table is byte-identical to generated premium/fonts.md")
+# Premium's size table is generated like Lite's, by garmin-font-scaler --project-dir
+# premium, and written under its own heading in docs/fonts.md by tools/font-tables.py.
+premium_section = edition_table("## Premium's sizes")
+check_table(table_rows(premium_section, '| Resolution |'), 'docs/fonts.md Premium table', psize, pstroke)
 
 print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
 sys.exit(1 if fail else 0)

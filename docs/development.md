@@ -281,9 +281,11 @@ the published hero; see [Store and README images](graphics.md#store-and-readme-i
 SDK. `check-fonts` verifies that `fonts.xml`, `resolutions.json` and `charsets.json` agree with one
 another and with the bitmaps on disk, that the rain charset is the same string in
 `source/Matrix.mc`, `resources/fonts/charsets.json` and `tools/launcher_icon.py`, that the
-base fonts are byte-identical to the generated reference-resolution ones, and that the size tables
-in [`docs/fonts.md`](fonts.md) and in `fonts.md` are what the scaler produced. It checks Premium's fonts the same way,
-against `premium/resources/fonts/` and `premium/fonts.md`, and also that Premium's
+base fonts are byte-identical to the generated reference-resolution ones, and that every row of
+the size tables in [`docs/fonts.md`](fonts.md) is what the configuration gives; `tools/font-tables.py
+--check` compares them with the scaler's own output, byte for byte, where the scaler is installed. It
+checks Premium's fonts the same way, against `premium/resources/fonts/` and Premium's table in
+`docs/fonts.md`, and also that Premium's
 `resolutions.json` is Lite's, that `premium.jungle` adds the Premium font directory for every
 family, that the seven time sizes grow at every resolution, and that the only Lite font ids Premium
 repeats are the two it redraws in ExtraBold, `Time` and `TimeLarge`, at Lite's sizes. It also checks

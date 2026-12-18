@@ -1,10 +1,11 @@
-# The face and its settings
+# Settings
 
-How the face draws, every Premium setting, the presets and About. The two editions side by side are on the [front page](../README.md#editions).
+What each edition shows, every Premium setting, the presets and About. How the face draws, in
+both editions, is on [The face](face.md); the two editions side by side are on the
+[front page](../README.md#editions).
 
 ## Table of Contents
 
-- [How the face draws](#how-the-face-draws)
 - [Features](#features)
 - [Premium settings](#premium-settings)
   - [Presets](#presets)
@@ -12,35 +13,8 @@ How the face draws, every Premium setting, the presets and About. The two editio
 
 <sub>**Navigation:** ↑↑ table of contents · ↑ parent section · ← previous at this level · ↓ subsection · next at this level →</sub>
 
-## How the face draws
-<sub>[↑↑ TOC](#table-of-contents) · [Features →](#features)</sub>
-
-
-Matrix Time displays the current time as digits with [Digital Rain](https://en.wikipedia.org/wiki/Digital_rain) in the background.
-
-**Stepped, not smooth**  
-Every frame advances each column of rain by exactly one row, and a watch face is given about one frame a second while the watch is awake: that is how often `onUpdate` is called. The rain therefore steps rather than flows. It also steps only while the watch is awake, because the always-on screen leaves the rain out altogether; see **Always-on display** below. The callback that would add frames in low power, `onPartialUpdate`, is a memory-in-pixel mechanism and is deliberately not implemented here: on an AMOLED product it is the burn-in protector, not the frame rate, that decides what the always-on screen may draw.
-
-**Letters only**  
-The rain is drawn from the letters `a`-`z` alone. Matrix Code NFI maps letters to katakana-style glyphs but draws digits as recognisable digits, so a charset including `0`-`9` scattered numerals through the rain that competed with the clock for attention. The time is the only number on the screen.
-
-**A different start each time**  
-The initial pattern of glyphs and the starting position of each falling column are random, and seeded from both the current time and how long the watch has been switched on, so the rain begins differently on every launch. Two watches side by side do not fall into step, even if they are started at the same moment — they will have been awake for different lengths of time.
-
-**Rain grid**  
-The rain glyphs sit on a fixed grid rather than being set as text. Matrix Code NFI is a proportional typeface — its letters vary by around half again in width — so the grid cell is as wide as the widest glyph in the charset, which keeps neighbouring glyphs from touching whatever falls where. That makes the rain slightly sparser than a grid sized to an average letter, and it is the reason the column count is what it is at each resolution.
-
-**Round screens**  
-The rain is laid out on a rectangular grid, so on a round watch the corners of that grid fall off the glass and are never drawn. A cell is kept when the cell itself overlaps the visible disc, not merely when its centre does, so the rain reaches the rim at every round resolution instead of stopping a cell short of it.
-
-**Always-on display**  
-Every supported device has an AMOLED screen, and Garmin's burn-in protector blanks the display in always-on mode if more than 10% of the pixels are lit, or if any pixel stays lit for longer than three minutes. A full-screen digital rain fails both tests, so the rain is not drawn while the watch is in low-power mode: the always-on screen shows the time alone, shifted to a different corner of a small square every minute. Lite dims it to two thirds of its normal brightness; Premium draws it at full brightness by default, and its **Always-on brightness** setting can dim it the same way. The shift is wide enough to carry each stroke clear of where it stood a minute earlier, so no pixel stays lit long enough to trip the protector. Lite draws the always-on time filled, at twice the size of its woken time. Premium draws it filled at the Extra large size, whatever the time size and style chosen for the woken screen, so it is larger than the woken time at the five sizes below Extra large, the same size at Extra large, and smaller at Extra extra large. Premium's larger, heavier time also moves further each minute: it is shifted a tenth of the screen width each way from the centre, where Lite's is shifted a sixteenth, because at a twelfth a few pixels of the Extra large time stay lit for three minutes. At a tenth the time still stays well inside the glass at every corner of the square. Simulated over a full day in both clock modes, on every supported resolution, neither lights any pixel for three minutes running, and both stay far below the 10% limit: at most 1.40% of the screen for Lite and 5.97% for Premium. Raising the wrist wakes the watch face and brings the rain back.
-
-**Sleep mode**  
-Whenever the watch switches its display off, the face draws nothing. The watch still asks a watch face to draw while its display is off, and shows what it draws, so leaving the screen dark is up to the face (#212). In sleep mode this is what makes the face follow the sleep-mode display settings, as Garmin's own watch faces do: once the sleep-mode timeout has passed, the screen stays dark instead of showing the always-on time. Waking the watch brings the face back, at the sleep-mode brightness, and outside the sleep schedule the always-on screen is unchanged.
-
 ## Features
-<sub>[↑↑ TOC](#table-of-contents) · [← How the face draws](#how-the-face-draws) · [Premium settings →](#premium-settings)</sub>
+<sub>[↑↑ TOC](#table-of-contents) · [Premium settings →](#premium-settings)</sub>
 
 
 Lite has the first two of these features, and Premium has them all. Each Premium setting is shown on
@@ -50,7 +24,7 @@ the face at its defaults with that one setting changed, unless the row says othe
 |Lite|Premium|Feature|
 |:-:|:-:|:-|
 |![Lite's digital rain](../store/lite/graphics/MatrixTime4.png)|![Premium at its defaults](../store/premium/graphics/MatrixTimePremium-default.png)|**Digital rain**<br/> An implementation of the digital rain design is used as a background for the current time. Lite draws a small time on a black box that keeps the rain out of the time field. Premium draws a larger, bolder time with no box, so the rain falls right up to the digits; shown at its defaults.
-|![Lite's always-on screen](../store/lite/graphics/MatrixTime5.png)|![Premium's always-on screen](../store/premium/graphics/MatrixTimePremium5.png)|**Always-on display**<br/> In low-power mode the rain is left out and the time alone is drawn and moved to a different corner of a small square every minute. Lite draws it filled, at twice its woken size; Premium draws it filled at Extra large, whatever the woken time's size and style, at the brightness its settings choose. See **Always-on display** above for why the rain cannot stay.
+|![Lite's always-on screen](../store/lite/graphics/MatrixTime5.png)|![Premium's always-on screen](../store/premium/graphics/MatrixTimePremium5.png)|**Always-on display**<br/> In low-power mode the rain is left out and the time alone is drawn and moved to a different corner of a small square every minute. Lite draws it filled, at twice its woken size; Premium draws it filled at Extra large, whatever the woken time's size and style, at the brightness its settings choose. See [Always-on display](face.md#always-on-display) for why the rain cannot stay.
 ||![Premium at time size Extra extra large](../store/premium/graphics/MatrixTimePremium-timeSize.png)|**Time size**<br/> Seven sizes, from Extra extra small, Lite's size, to Extra extra large; Medium is the default. Shown at Extra extra large.
 ||![Premium at trail length 25%](../store/premium/graphics/MatrixTimePremium-trailLength.png)|**Trail length**<br/> How far each column of rain fades behind its head: 25%, 50% or 75% of the screen; 50%, Lite's, is the default. Shown at 25%, which also draws about half the glyphs each frame.
 ||![Premium with a hollow time](../store/premium/graphics/MatrixTimePremium4.png)|**Time style**<br/> Filled or Hollow; Filled is the default. A hollow time is an outline, with the rain falling through the digits. Shown hollow in white at Extra large over the White to green rain, since a hollow time in the rain's own colour is hard to read.
@@ -82,7 +56,7 @@ it opens a page with the version installed on the watch; see [About](#about).
   [Fonts](fonts.md) for every resolution. Large is about 60% of the screen width on every resolution,
   and Extra extra large about 80%, which still fits the round screen with the time at the left or
   right. The always-on screen is not affected: it is always drawn filled at Extra large; see
-  **Always-on display** above. A change applies at once, and reloads the time font only -- the rain
+  [Always-on display](face.md#always-on-display). A change applies at once, and reloads the time font only -- the rain
   is sized from its own font and does not move.
 
   The sizes were renamed when Extra large and Extra extra large were added: the five sizes offered
@@ -120,12 +94,12 @@ it opens a page with the version installed on the watch; see [About](#about).
   reference that puts the time 16 pixels in at Extra extra small, 26 at Medium, 33 at Large and 47
   at Extra extra large. A rectangular screen gets the same margin as the circle that fits it, so the
   time sits the same way on every shape. The always-on screen ignores this setting and stays
-  centred, so its burn-in figures above hold. Its hour is unpadded as well, and those figures were
+  centred, so its [burn-in figures](face.md#always-on-display) hold. Its hour is unpadded as well, and those figures were
   measured again with it.
 * **Time colour** -- Green, White, Cyan, Amber, Orange or Red: the colour of the time. Green is the
   colour Lite draws, and is the default. The always-on screen follows it, at the brightness the
   **Always-on brightness** setting chooses. The burn-in protector counts lit pixels, not their
-  brightness, so the always-on figures above hold for every colour.
+  brightness, so the [always-on figures](face.md#always-on-display) hold for every colour.
 * **Rain colour** -- Green, Cyan, Blue, Amber, Orange, Red, White, White to green or Green to teal:
   the colour of the rain. Green is the colour Lite draws, and is the default. Orange is the time's
   orange, so the two can match. The first seven fade along the trail in their own hue, as Lite's
@@ -142,7 +116,7 @@ it opens a page with the version installed on the watch; see [About](#about).
   as a share of the time colour. Bright is the full colour, and is the default. Dimmed is five sixths
   of it, and Dim two thirds, which is how Lite draws its always-on time. The watch dims the always-on
   screen further on its own, so Dim can be hard to read. The burn-in protector counts lit pixels, not
-  their brightness, so the always-on figures above hold at every level; a brighter time costs some
+  their brightness, so the [always-on figures](face.md#always-on-display) hold at every level; a brighter time costs some
   battery in always-on, and nothing else. The woken screen is not affected.
 * **Date** -- Off or On: today's date under the time on the woken screen, as `2026-09-29`. Off is
   the default, so the face looks as Lite does until it is turned on. The date is drawn at the Extra
@@ -153,8 +127,8 @@ it opens a page with the version installed on the watch; see [About](#about).
   size, and both stay clear of a round screen's edge. It is a fixed width, ten characters every day.
   The hour has no blank before it (see **Time alignment**), so the date lines up with a single-digit
   hour just as with a double-digit one: at the centre both are centred, and at the left or right
-  their edges meet. The always-on screen is not affected: it shows the time alone, so its burn-in
-  figures above hold.
+  their edges meet. The always-on screen is not affected: it shows the time alone, so its [burn-in
+  figures](face.md#always-on-display) hold.
 
 ### Presets
 <sub>[↑↑ TOC](#table-of-contents) · [↑ Premium settings](#premium-settings) · [About →](#about)</sub>

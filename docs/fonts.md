@@ -21,6 +21,7 @@ This is the reference resolution declared in `resources/fonts/resolutions.json`,
 verified on; sizes for all other resolutions are derived from it proportionally by the font scaler.
 * The fonts were then scaled proportionally to match other screen sizes available on Garmin watches using the [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler) tool.
 
+## Lite's sizes
 
 The table below lists all font sizes provided for the supported screen resolutions.
 
@@ -47,6 +48,8 @@ The table below lists all font sizes provided for the supported screen resolutio
 |  448 x 486 | rectangle | Matrix     | MatrixCodeNFI    |   29 |
 |  448 x 486 | rectangle | Time       | SUSEMono regular |   29 |
 |  448 x 486 | rectangle | Time large | SUSEMono regular |   58 |
+
+## Premium's sizes
 
 The Premium time sizes are all drawn in **SUSEMono ExtraBold**, weight 800, where Lite draws
 Regular: on the woken screen and the always-on one, filled and hollow. It is the same typeface in a
@@ -83,8 +86,8 @@ large again, drawn as an outline, and named as their filled twins with *hollow* 
 Their stroke is 1.2 pixels at the reference, scaled per resolution like the size, which is the
 Stroke column. All twelve are configured in `premium/resources/fonts/` and generated into
 `premium/resources-<family>/` by `garmin-font-scaler --project-dir premium`, from the same reference
-resolution. The size table below is a copy of [`premium/fonts.md`](../premium/fonts.md), which the
-scaler writes.
+resolution. The size table below is the scaler's, written here as Lite's is; see
+[Regenerating the tables](#regenerating-the-tables).
 The date of the [date setting](settings.md#premium-settings) is drawn in the Extra extra small font, which
 holds a hyphen for it besides the time's digits and colon; it has no font of its own, because
 the scaler names a bitmap by typeface and size, and a date font at that size would overwrite the
@@ -177,12 +180,24 @@ time's bitmap.
 |  448 x 486 | rectangle | Time large hollow             | SUSEMono extrabold, hollow |   58 |   1.29 |
 |  448 x 486 | rectangle | Time medium                   | SUSEMono extrabold         |   43 |        |
 
-To regenerate them, from the repository root:
+## Regenerating the tables
+
+Both size tables on this page are **generated output** of `garmin-font-scaler`; do not edit them by
+hand. The scaler writes its table as a whole file only, so
+[`tools/font-tables.py`](../tools/font-tables.py) runs it for each edition with `--table` into a
+temporary file, takes the *Font sizes by resolution* table from it, and puts that in place of the
+table under the edition's heading here, leaving the rest of the page alone. From the repository root:
 
 ```bash
-garmin-font-scaler --project-dir premium
-garmin-font-scaler --project-dir premium --table fonts.md    # writes premium/fonts.md
+python3 tools/font-tables.py           # regenerate both editions' fonts and write both tables here
+python3 tools/font-tables.py --check   # the same, but only report a table that differs
 ```
+
+Each run is the scaler's ordinary run, `garmin-font-scaler` for Lite and
+`garmin-font-scaler --project-dir premium` for Premium, so it regenerates the bitmaps as well: after
+one that changes them, copy `resources-round-416x416/fonts/` over `resources/fonts/`, which the
+scaler leaves alone. `make check-fonts` needs no scaler: it checks every row of both tables against
+the sizes and strokes the configuration gives, and that each table is under its heading here.
 
 The hollow fonts need `garmin-font-scaler` 0.3.0 and `ttf2bmp` 0.3.0 or later, the first versions with
 `stroke`.

@@ -45,7 +45,7 @@ module TimeColor {
     // channel, in sixths (#161). Dim is two thirds, which is how LOW_POWER_TIME_COLOR was
     // derived from TIME_COLOR, and green gives it back exactly. The burn-in protector counts
     // lit pixels, not their brightness, so neither the hue nor the level changes the
-    // always-on budget measured in docs/settings.md.
+    // always-on budget measured in docs/face.md.
     function lowPowerOf(color as Number, brightness as Number) as Number {
         var sixths = AlwaysOnBrightness.sixthsOf(brightness);
         return ((((color >> RED_SHIFT) & MASK) * sixths / 6) << RED_SHIFT) |

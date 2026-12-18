@@ -14,7 +14,7 @@ watches are supported. `make sideload` refuses a watch the manifest does not lis
 AMOLED has a cost of its own, burn-in. In always-on mode Garmin's burn-in protector blanks the screen
 if more than 10% of its pixels are lit, or if any pixel stays lit for longer than three minutes. The
 rain fails both, so the always-on screen shows the time alone, moved every minute; see
-[How the face draws](settings.md#how-the-face-draws).
+[Always-on display](face.md#always-on-display).
 
 | Screen | Products | Watches |
 | :-- | --: | :-- |
