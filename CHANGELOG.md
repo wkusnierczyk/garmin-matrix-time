@@ -13,6 +13,20 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* 1.2.0's notes said a build by SDK 9.3.1 was not yet verified on a watch (#257). Debug builds of
+  both editions, made by SDK 9.3.1 from 1.2.0's code with `make sideload`, are now checked on an
+  epix Pro (Gen 2) 47mm: installed and worn, and both look right. The release bundles themselves were
+  not installed. The same runs checked `make sideload` on the watch: it installed both editions at
+  once on a watch that was ready, and, with its defaults, waited 66 s for Lite after a restart on the
+  cable, and 76 s for Premium in a run started with the watch unplugged, then restarted and plugged
+  in while it started. (#270)
+
 ## 1.2.0 -- 2026-12-17
 
 Tooling and documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at
