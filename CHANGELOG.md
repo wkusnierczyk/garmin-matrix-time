@@ -13,6 +13,18 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* The product page's rain starts only once the page is set up: under reduced motion it never ticks,
+  not even before the hero is laid out, and resizing does nothing until then. Its controller is the
+  playbook's product-page template, where both reviews found the race; the page is now that
+  template filled with Matrix Time's values, so the two stay byte-identical, and
+  `docs/development.md`, *The product page*, says how to regenerate it. (#284)
+
 ## 1.3.1 -- 2026-12-18
 
 Documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at 1.1.0. The
