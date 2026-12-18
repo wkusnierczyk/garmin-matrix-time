@@ -35,7 +35,7 @@
 #     wkusnierczyk is the only account with write access to this repository, so
 #     today that is one person. A fork cannot push a tag here at all. If that
 #     ever changes, a tag ruleset restricting `v*` is the mechanism -- read the
-#     "Releases" section of README.md before adding collaborators.
+#     "Releases" section of docs/development.md before adding collaborators.
 #
 # .gitignore guards developer_key* as a second line of defence. It is not the
 # mechanism, here or anywhere else.
@@ -164,7 +164,7 @@ jobs:
           DEVELOPER_KEY: ${{ secrets.DEVELOPER_KEY }}
         run: |
           test -n "$DEVELOPER_KEY" || {
-            echo "::error::DEVELOPER_KEY is empty. See \"Releases\" in README.md."; exit 1; }
+            echo "::error::DEVELOPER_KEY is empty. See \"Releases\" in docs/development.md."; exit 1; }
           printf '%s' "$DEVELOPER_KEY" | base64 -d > /tmp/developer_key
           chmod 600 /tmp/developer_key
           openssl pkcs8 -inform DER -nocrypt -in /tmp/developer_key -out /dev/null || {

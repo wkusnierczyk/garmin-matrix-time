@@ -4,7 +4,7 @@
 Source of truth is resources/fonts/resolutions.json (reference resolution and
 target list) plus resources/fonts/fonts.xml (reference size, encoded in each
 .fnt filename). Everything else -- the generated resource directories, fonts.md,
-and the README size table and prose -- is derived, and must agree.
+and the size table and prose in docs/fonts.md -- is derived, and must agree.
 
 resources/fonts/charsets.json is a source of truth of its own: it decides which
 glyphs each generated font contains. The code that draws with those fonts carries
@@ -13,7 +13,7 @@ its own copy of the charset, so the copies are compared here too.
 Premium's fonts have a configuration of their own, in premium/resources/fonts, and are
 checked the same way against premium/resources-<family>/ and premium/fonts.md (#32).
 
-The README is descriptive, not prescriptive: this script derives expected values
+docs/fonts.md is descriptive, not prescriptive: this script derives expected values
 from the config and asserts the derived artifacts conform, never the reverse.
 """
 import hashlib
@@ -301,16 +301,16 @@ def check_table(rows, label, sizes=None, strokes=None):
 
 
 fonts_md = open('fonts.md').read()
-rd = open('README.md').read()
+rd = open('docs/fonts.md').read()
 check_table(table_rows(fonts_md, '# Font sizes by resolution'), 'fonts.md table')
-check_table(table_rows(rd, 'The table below lists all font sizes'), 'README table')
+check_table(table_rows(rd, 'The table below lists all font sizes'), 'docs/fonts.md table')
 
 # and the two derived documents must agree with each other
 fm_lines = [l for l in fonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
             if l.startswith('|')]
 m = re.search(r'\| Resolution \|.*?(?=\n\n)', rd, re.S)
 ok(m is not None and [l for l in m.group(0).splitlines() if l.startswith('|')] == fm_lines,
-   "README size table is byte-identical to generated fonts.md")
+   "docs/fonts.md size table is byte-identical to generated fonts.md")
 
 # the prose must state the reference -- anchored to the sentence, not a document-wide
 # substring, which the size table would otherwise satisfy by coincidence
@@ -318,9 +318,9 @@ ok(m is not None and [l for l in m.group(0).splitlines() if l.startswith('|')] =
 paragraphs = [' '.join(b.split()) for b in re.split(r'\n\s*\n', rd)]
 prose = [b for b in paragraphs if 'reference resolution' in b.lower()]
 ok(bool(prose) and any(re.search(rf'\b{rw}\s*x\s*{rh}\b', b) for b in prose),
-   f"README prose names the reference resolution {rw}x{rh} where it discusses the reference")
+   f"docs/fonts.md prose names the reference resolution {rw}x{rh} where it discusses the reference")
 ok(bool(prose) and any('resolutions.json' in b for b in prose),
-   "README prose cites resolutions.json as the source of truth")
+   "docs/fonts.md prose cites resolutions.json as the source of truth")
 
 # ----------------------------------------------------------------------- Premium
 # Premium's fonts have a configuration of their own, in premium/resources/fonts, which
@@ -572,15 +572,15 @@ ok(not overhang and examined == want_examined,
    + (f" (not {overhang[:3]})" if overhang else ""))
 
 # Premium's size table is generated like Lite's -- garmin-font-scaler --project-dir
-# premium --table fonts.md writes premium/fonts.md -- and the README copies it.
+# premium --table fonts.md writes premium/fonts.md -- and docs/fonts.md copies it.
 pfonts_md = open('premium/fonts.md').read()
 check_table(table_rows(pfonts_md, '# Font sizes by resolution'), 'premium/fonts.md table', psize, pstroke)
-check_table(table_rows(rd, 'The Premium time sizes'), 'README Premium table', psize, pstroke)
+check_table(table_rows(rd, 'The Premium time sizes'), 'docs/fonts.md Premium table', psize, pstroke)
 pm_lines = [l for l in pfonts_md.split('# Font sizes by resolution', 1)[1].splitlines()
             if l.startswith('|')]
 m = re.search(r'The Premium time sizes.*?(\| Resolution \|.*?)(?=\n\n)', rd, re.S)
 ok(m is not None and [l for l in m.group(1).splitlines() if l.startswith('|')] == pm_lines,
-   "README Premium size table is byte-identical to generated premium/fonts.md")
+   "docs/fonts.md Premium size table is byte-identical to generated premium/fonts.md")
 
 print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
 sys.exit(1 if fail else 0)

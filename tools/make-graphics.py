@@ -20,7 +20,7 @@ which sizes, captured on which product.
 
   MatrixTimeCapture.png         one raw framebuffer, nothing composited over it
   MatrixTime1.png .. 3.png      watch renders at 200px, for the store gallery
-  MatrixTime4.png               the same, for the README features table
+  MatrixTime4.png               the same, for the README and docs/settings.md
   MatrixTime5.png               the always-on scene, for both (#128)
   MatrixTimeHero-draft.png      those five scattered across 1440x720
   MatrixTimeHero-draft-small.png  the same composition at 900x450
@@ -50,7 +50,7 @@ store/premium/graphics/ beside its store cover and never over Lite's:
   MatrixTimePremium4.png           white-to-green rain under a hollow white time
   MatrixTimePremium5.png           the always-on scene
   MatrixTimePremiumHero-draft.png  those five scattered across 1440x720
-  MatrixTimePremium-default.png    the defaults, for the README's Features table
+  MatrixTimePremium-default.png    the defaults, for the README and docs/settings.md
   MatrixTimePremium-<setting>.png  the defaults with that one setting changed, the same
 
 Each Premium image is a look rather than a moment, so each is a build of its own,
@@ -201,7 +201,7 @@ PREMIUM_LOOKS = (
 )
 
 
-# The README's Features table illustrates every Premium setting with one image (#190):
+# docs/settings.md's Features table illustrates every Premium setting with one image (#190):
 # the face at its defaults with that one setting changed, so the image shows what the
 # setting does and nothing else. The first is the defaults themselves, beside Lite's
 # rain. Two settings borrow a gallery image instead: the time style, since a hollow
@@ -248,7 +248,7 @@ PREMIUM_FEATURES = (
 # own property defaults laid over a copy of the tree.
 #
 # The hint installs INSTALL_VERSION rather than the minimum: make icons needs 0.8.1 and
-# make hero 0.7.0, and the README installs 0.8.1, with the Pillow the icons were drawn
+# make hero 0.7.0, and docs/graphics.md installs 0.8.1, with the Pillow the icons were drawn
 # with, for every target alike.
 GENERATOR = "garmin_graphics_generator"
 REQUIRED_VERSIONS = {"lite": "0.5.1", "premium": "0.6.0"}
@@ -553,7 +553,7 @@ def make_premium(arguments, work):
     """Captures Premium and writes store/premium/graphics, but for the published hero
     and cover."""
     generator_class, _, shots_error = load_generator("premium")
-    # The gallery and the README's feature images in one run, in one container.
+    # The gallery and docs/settings.md's feature images in one run, in one container.
     features = [look for _, look in PREMIUM_FEATURES]
     frames = capture_looks(list(PREMIUM_LOOKS) + features, shots_error, arguments, work)
     shots = frames[: len(PREMIUM_LOOKS)]

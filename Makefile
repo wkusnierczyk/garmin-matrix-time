@@ -123,7 +123,7 @@ endif
 # .prg files, and a release's .prg files can be made again from its tag byte for byte. Not its
 # whole bundle: each debug.xml in an .iq holds the temporary path monkeyc exported through, new on
 # every export, and the archive records each file's time of export (#251; see "Releases" in
-# README.md). It is the first seven hex digits of HEAD, cut rather than taken from
+# docs/development.md). It is the first seven hex digits of HEAD, cut rather than taken from
 # git's --short, whose length grows with the repository, so that one commit always reads the
 # same; with -dirty after it when the tree differs from that commit -- a tracked file changed,
 # or a new one git does not ignore -- so that a build of uncommitted work cannot pass for the
@@ -416,7 +416,7 @@ sideload:
 	grep -q '<iq:product id="'"$$watch"'"/>' $(MANIFEST) || { \
 	  echo "The watch is a $$watch, which this face does not support:"; \
 	  echo "$(MANIFEST) lists no <iq:product> for it, so there is nothing to build."; \
-	  echo "Matrix Time is AMOLED-only; see \"Features\" in README.md."; \
+	  echo "Matrix Time is AMOLED-only; see docs/devices.md."; \
 	  exit 1; }; \
 	$(SUBMAKE) --no-print-directory build DEVICE=$$watch && \
 	tools/sideload.sh retry "$(TRIES)" "$(BACKOFF)" install $(OUTPUT)
@@ -529,17 +529,17 @@ check-lite:
 # change to Lite's artwork is a change to Premium's too. Both come from the shared
 # garmin-graphics-generator icons command, each with its own renderer (#78). Lite's,
 # tools/launcher_icon.py, draws the rain; the command writes the icons, the fallback,
-# the mapping in monkey.jungle and the size table in README.md, found by the sentence
+# the mapping in monkey.jungle and the size table in docs/graphics.md, found by the sentence
 # that introduces it. Premium's, premium/tools/launcher_icon.py, draws Lite's rain with
 # the star, into premium/resources-icon-<size>/ and mapped from premium.jungle, which
 # only a Premium build reads -- so Lite never sees them, and make check-lite holds.
-# The README table serves both editions: Lite's call writes it, and both check it.
+# The docs/graphics.md table serves both editions: Lite's call writes it, and both check it.
 # The covers follow the icons (#219), and the shared command knows nothing about them:
 # each renderer, run as a script, writes and checks its edition's, and Premium's is
 # Lite's with the star.
 #
 # 0.7.0 is the first release that can target an edition: its own manifest, jungle and
-# icon directory. 0.8.0 is the first that writes and checks the README table and checks
+# icon directory. 0.8.0 is the first that writes and checks the icon size table and checks
 # the fallback icon (garmin-graphics-generator#9), what Lite's local script did before
 # #78. 0.8.1 is the first that records the renderer in the jungle's "Regenerate with:"
 # line (garmin-graphics-generator#29), and the minimum is 0.8.1 so that every machine
@@ -554,7 +554,7 @@ check-lite:
 ICONS_TOOL_VERSION := 0.8.1
 ICONS_TOOL := python3 -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
-LITE_ICONS := --readme-anchor 'Each supported product is mapped to the icon its device asks for'
+LITE_ICONS := --readme docs/graphics.md --readme-anchor 'Each supported product is mapped to the icon its device asks for'
 PREMIUM_ICONS := --manifest manifest-premium.xml --jungle premium.jungle --icon-root premium
 PREMIUM_FALLBACK := premium/resources-base/drawables/launcher_icon.png
 PREMIUM_COVER := store/premium/graphics/MatrixTimePremiumCover.png
@@ -565,7 +565,7 @@ define require_icons_tool
   raise SystemExit(number(version("garmin_graphics_generator")) < number(sys.argv[1]))' \
   '$(ICONS_TOOL_VERSION)' 2>/dev/null || { \
   echo "make $@ needs garmin-graphics-generator $(ICONS_TOOL_VERSION) or newer, installed for the"; \
-  echo "python3 on PATH (python3 -m pip install ...); see README.md."; exit 1; }
+  echo "python3 on PATH (python3 -m pip install ...); see docs/graphics.md."; exit 1; }
 endef
 
 ## Regenerate the launcher icons and the covers
@@ -687,7 +687,7 @@ NO_SCREEN ?=
 hero:
 	@garmin-graphics-generator --about 2>/dev/null | awk '/version:/ { split($$NF, v, "."); \
 	  found = 1; old = v[1] + 0 == 0 && v[2] + 0 < 7 } END { exit !found || old }' || { \
-	  echo "make hero needs garmin-graphics-generator $(HERO_TOOL_VERSION) or newer on PATH; see README.md."; exit 1; }
+	  echo "make hero needs garmin-graphics-generator $(HERO_TOOL_VERSION) or newer on PATH; see docs/graphics.md."; exit 1; }
 	@ls $(HERO_DIR)/captures/watch-*.png >/dev/null 2>&1 || { \
 	  echo "No captures in $(HERO_DIR)/captures; run make graphics EDITION=$(EDITION) first."; exit 1; }
 ifeq ($(strip $(CANDIDATES)),)
@@ -772,7 +772,7 @@ endif
 preview:
 	@garmin-graphics-generator --about 2>/dev/null | awk '/version:/ { split($$NF, v, "."); \
 	  found = 1; old = v[1] + 0 == 0 && v[2] + 0 < 6 } END { exit !found || old }' || { \
-	  echo "make preview needs garmin-graphics-generator 0.6.0 or newer on PATH; see README.md."; exit 1; }
+	  echo "make preview needs garmin-graphics-generator 0.6.0 or newer on PATH; see docs/development.md."; exit 1; }
 	@test -n "$(strip $(SCENES))" || { echo "SCENES is empty; name woken, always-on or both."; exit 1; }
 	@$(foreach scene,$(SCENES),test -n "$(SCENE_JUNGLE_$(scene))" || { \
 	  echo "SCENES takes woken and always-on, not \"$(scene)\"."; exit 1; };)

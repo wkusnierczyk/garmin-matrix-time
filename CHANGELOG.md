@@ -13,6 +13,20 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* The README is the face's front page: the badges in three labelled lines (source, Lite, Premium),
+  the two editions side by side, the devices in a line, the build in three commands, and links to
+  the detail, which moved verbatim to pages under `docs/`: `settings.md` (how the face draws and
+  every setting), `devices.md` (new: the 51 watches by screen, and why the face is AMOLED-only),
+  `fonts.md`, `graphics.md`, `development.md` and `upstream.md`. `make check-fonts` reads the size
+  tables in `docs/fonts.md` and `make check-icons` the icon table in `docs/graphics.md`; `fonts.md`
+  stays at the root as the font scaler's output. (#274)
+
 ## 1.2.1 -- 2026-12-18
 
 Documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at 1.1.0. This

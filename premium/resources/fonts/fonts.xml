@@ -18,7 +18,7 @@
          Regular bitmaps are not compiled into the Premium PRG at all.
 
          SUSEMono-ExtraBold.ttf is a static instance of the Google Fonts variable font,
-         made with fonttools varLib.instancer at wght=800; the README has the command.
+         made with fonttools varLib.instancer at wght=800; docs/fonts.md has the command.
 
          The hollow time (#72): S to XXL again, drawn as an outline so the rain shows
          through the digits. stroke is the outline width in reference pixels, which the
