@@ -18,7 +18,7 @@ each change is recorded in full.
 Documentation only: neither watch face changes, and Lite stays at 1.0.1 and Premium at 1.1.0. This
 release carries Lite's 1.0.1 bundle and Premium's 1.1.0 bundle over, built from the same code as
 1.2.0's in the same image (SDK 9.3.1, #257). Lite's `.prg` files match 1.2.0's byte for byte, and
-Premium's do when built with 1.2.0's commit stamped in. Premium's is built from this release's commit,
+Premium's do when built with 1.2.0's commit stamped in. Premium's is rebuilt from this release's commit,
 and a watch with it would show that commit in About; neither is uploaded, so a face installed from the
 store still shows 1.1.0's, `9150087`.
 
