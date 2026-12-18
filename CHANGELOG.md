@@ -13,6 +13,18 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-matrix-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## Unreleased
+
+### Internal
+
+No user-visible effect on either watch face:
+
+* The product page shows a preview when its link is shared: Open Graph tags, a Twitter large-image
+  card and a canonical link in its head, with a 1200x630 picture of the page's hero (the clock at
+  10:10 over the rain), `docs/img/og-preview.jpg`. Its favicon is the face's launcher icon, Lite's,
+  drawn by `tools/launcher_icon.py` at 32 and 180 px into `docs/img/`, instead of an inline SVG.
+  `docs/development.md`, *The product page*, says how each is made. (#280)
+
 ## 1.3.0 -- 2026-12-18
 
 Documentation and its tooling only: neither watch face changes, and Lite stays at 1.0.1 and Premium at
