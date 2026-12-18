@@ -341,6 +341,9 @@ reaches, and recompose the published hero with it. Nothing reports these stale t
 `make check-fonts` reports a stale size table: a capture is derived from the app but is not generated
 output in the sense a build is, so it drifts silently. That is how #54 could drop `0-9` from the rain
 charset and leave every one of the images then in the directory showing numerals for months (#80).
+The [product page](development.md#the-product-page) shows eleven of them from `docs/img/`, nine
+as plain copies and the two heroes as WebP, which a rerun does not touch: copy or convert the changed
+ones there too.
 
 ## Tools
 <sub>[↑↑ TOC](#table-of-contents) · [← Store and README images](#store-and-readme-images)</sub>

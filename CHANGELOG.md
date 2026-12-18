@@ -33,6 +33,14 @@ No user-visible effect on either watch face:
   only: the root `fonts.md` and `premium/fonts.md` are gone, `tools/font-tables.py` writes the
   scaler's tables there, and `make check-fonts` checks them there, line for line.
   `make check-icons` reads the icon table in `docs/graphics.md`. (#274)
+* A product page for GitHub Pages, `docs/index.html`: the face over the digital rain, the two
+  editions with their store links, store screenshots of both, and the devices in a line. Its fonts
+  (SUSE, SUSE Mono, and Noto Sans JP's 26 halfwidth katakana) are bundled in `docs/fonts/` with
+  their licences, and its images are in `docs/img/`, not Git LFS objects: copies of the store
+  images, the two heroes as WebP, so the page loads nothing from another site. `docs/_config.yml`
+  leaves the Markdown pages under `docs/` out of the site. Pages is enabled on `main`'s `docs/` once
+  the page is there; `docs/development.md`, *The product page*, says how to update the copies.
+  (#275)
 
 ## 1.2.1 -- 2026-12-18
 
