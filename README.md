@@ -54,7 +54,7 @@ and on the watch, and each is shown in [Settings](docs/settings.md).
 
 ## Devices
 
-51 Garmin watches, every one with an AMOLED screen, which the rain's colour ramp needs: the epix
+51 Garmin products, every one with an AMOLED screen, which the rain's colour ramp needs: the epix
 (Gen 2) and epix Pro, fēnix 8, 9 and E, Forerunner 165 to 970, Venu 2 to 4, Venu Sq 2 and X1,
 vívoactive 5 and 6, and more. See [the list](docs/devices.md).
 
@@ -66,8 +66,8 @@ make sideload   # build for the watch on the USB cable and install it there
 make help       # every target and variable
 ```
 
-The first build needs the Connect IQ SDK, a developer key and Git LFS, installed before cloning. All
-three, the tests and the releases are in [Development](docs/development.md).
+The first build needs the Connect IQ SDK, a developer key and Git LFS, and Git LFS has to be installed
+before cloning. All three, the tests and the releases are in [Development](docs/development.md).
 
 ## More
 

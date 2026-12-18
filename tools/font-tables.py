@@ -13,10 +13,15 @@ regenerate the bitmaps -- with `--table` into a temporary file, takes the table 
 "| Resolution |" under the edition's heading in docs/fonts.md. Nothing else on the page
 changes. Run it from the repository root.
 
+`--check` changes nothing at all: it runs the scaler on a temporary copy of the edition's
+font configuration (<project>/resources/fonts, symlinks followed), so the bitmaps and
+generated fonts.xml files in the tree are left alone, and only compares the tables.
+
 `make check-fonts` checks the same tables without the scaler, against the sizes and strokes
 the configuration gives (tools/check-font-config.py).
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,16 +34,26 @@ EDITIONS = [  # heading in PAGE, the scaler's arguments
 SCALER_SECTION = '# Font sizes by resolution'
 
 
-def scaler_table(args):
+def scaler_table(args, isolated):
+    """The scaler's table for one edition. `isolated` runs it on a temporary copy of the
+    edition's font configuration, so nothing in the tree is written."""
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, 'fonts.md')
+        if isolated:
+            project = args[1] if args[:1] == ['--project-dir'] else '.'
+            copy = os.path.join(tmp, 'project')
+            shutil.copytree(os.path.join(project, 'resources', 'fonts'),
+                            os.path.join(copy, 'resources', 'fonts'), symlinks=False)
+            args = ['--project-dir', copy]
         subprocess.run(['garmin-font-scaler', *args, '--table', out], check=True,
                        stdout=sys.stderr)
         text = open(out, encoding='utf-8').read()
     if SCALER_SECTION not in text:
         sys.exit(f'font-tables: the scaler wrote no "{SCALER_SECTION}" table')
     lines = text.split(SCALER_SECTION, 1)[1].splitlines()
-    start = next(i for i, line in enumerate(lines) if line.startswith('|'))
+    start = next((i for i, line in enumerate(lines) if line.startswith('|')), None)
+    if start is None:
+        sys.exit(f'font-tables: the scaler\'s "{SCALER_SECTION}" section holds no table')
     end = start
     while end < len(lines) and lines[end].startswith('|'):
         end += 1
@@ -69,7 +84,7 @@ def main():
     lines = open(PAGE, encoding='utf-8').read().split('\n')
     differs = []
     for heading, args in EDITIONS:
-        new = scaler_table(args)
+        new = scaler_table(args, isolated=check)
         start, end = table_span(lines, heading)
         if lines[start:end] != new:
             differs.append(heading)

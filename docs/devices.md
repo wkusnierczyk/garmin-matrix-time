@@ -1,6 +1,6 @@
 # Devices
 
-Matrix Time runs on 51 Garmin watches, every one with an AMOLED screen. The supported products are
+Matrix Time runs on 51 Garmin products, every one with an AMOLED screen. The supported products are
 listed in [`manifest.xml`](../manifest.xml), and Premium's
 [`manifest-premium.xml`](../manifest-premium.xml) lists the same ones: `make check-manifests` fails if
 the two differ.

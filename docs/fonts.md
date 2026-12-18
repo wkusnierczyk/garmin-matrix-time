@@ -190,14 +190,17 @@ table under the edition's heading here, leaving the rest of the page alone. From
 
 ```bash
 python3 tools/font-tables.py           # regenerate both editions' fonts and write both tables here
-python3 tools/font-tables.py --check   # the same, but only report a table that differs
+python3 tools/font-tables.py --check   # compare both tables with the scaler's, changing nothing
 ```
 
-Each run is the scaler's ordinary run, `garmin-font-scaler` for Lite and
+A write run is the scaler's ordinary run, `garmin-font-scaler` for Lite and
 `garmin-font-scaler --project-dir premium` for Premium, so it regenerates the bitmaps as well: after
 one that changes them, copy `resources-round-416x416/fonts/` over `resources/fonts/`, which the
-scaler leaves alone. `make check-fonts` needs no scaler: it checks every row of both tables against
-the sizes and strokes the configuration gives, and that each table is under its heading here.
+scaler leaves alone. `--check` runs the scaler on a temporary copy of each edition's
+`resources/fonts/`, so it writes nothing in the tree. `make check-fonts` needs no scaler: it rebuilds
+both tables from the configuration as the scaler writes them, and requires each, under its heading
+here, to be that line for line: the header, every column of every row, and no row missing, extra or
+repeated.
 
 The hollow fonts need `garmin-font-scaler` 0.3.0 and `ttf2bmp` 0.3.0 or later, the first versions with
 `stroke`.

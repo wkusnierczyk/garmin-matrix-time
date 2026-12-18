@@ -21,7 +21,7 @@ which sizes, captured on which product.
   MatrixTimeCapture.png         one raw framebuffer, nothing composited over it
   MatrixTime1.png .. 3.png      watch renders at 200px, for the store gallery
   MatrixTime4.png               the same, for the README and docs/settings.md
-  MatrixTime5.png               the always-on scene, for both (#128)
+  MatrixTime5.png               the always-on scene, for the gallery and docs/settings.md (#128)
   MatrixTimeHero-draft.png      those five scattered across 1440x720
   MatrixTimeHero-draft-small.png  the same composition at 900x450
 

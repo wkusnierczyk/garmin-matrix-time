@@ -21,13 +21,17 @@ No user-visible effect on either watch face:
 
 * The README is the face's front page: the badges in three labelled lines (source, Lite, Premium),
   a short table of contents, the two editions side by side, the devices in a line, the build in
-  three commands, and links to the detail, which moved verbatim to pages under `docs/`: `face.md`
-  (how the face draws, and the always-on burn-in figures), `settings.md`, `devices.md` (new: the 51
-  watches by screen, and why the face is AMOLED-only), `fonts.md`, `graphics.md`, `development.md`
-  and `upstream.md`. The font size tables live in `docs/fonts.md` only: the root `fonts.md` and
-  `premium/fonts.md` are gone, `tools/font-tables.py` writes the scaler's tables there, and
-  `make check-fonts` checks them there. `make check-icons` reads the icon table in
-  `docs/graphics.md`. (#274)
+  three commands, and links to the detail, which moved to pages under `docs/`: `face.md` (how the
+  face draws, and the always-on burn-in figures), `settings.md`, `devices.md` (new: the 51 products
+  by screen, and why the face is AMOLED-only), `fonts.md`, `graphics.md`, `development.md` and
+  `upstream.md`. The text moved as it was, apart from links that now cross pages, "this file", and
+  these: the *Editions* prose became the README's table, with its two definitions kept in
+  `development.md`, *Editions in the build*; the `make graphics` paragraph repeated under *From the
+  command line* became a link to `graphics.md`; the `garmin-graphics-generator` install, given
+  twice, is given once; and the face's topics took headings of their own. The font size tables
+  live in `docs/fonts.md` only: the root `fonts.md` and `premium/fonts.md` are gone,
+  `tools/font-tables.py` writes the scaler's tables there, and `make check-fonts` checks them there,
+  line for line. `make check-icons` reads the icon table in `docs/graphics.md`. (#274)
 
 ## 1.2.1 -- 2026-12-18
 
